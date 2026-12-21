@@ -67,36 +67,49 @@
     });
   }
 
-  $(document).on("daPageLoad", async () => {
-    const current = ++generation;
+  let launcher;
+  function waitForOpen() {
+    launcher?.destroy();
+    launcher = AskLIT.launcher(async () => {
+      const instance = await refresh();
+      if (instance) instance.open();
+    });
+  }
+
+  async function refresh(current = ++generation) {
     const data = window.daQuestionData || {};
     chat?.pause();
-    try {
-      const config = await action("asklit_screen", { screen: data.id || "" });
-      if (current !== generation) return;
-      const context = snapshot(data, config);
-      if (chat && config.scope === scope) {
-        chat.setContext(context);
-        return;
-      }
-      chat?.destroy();
-      scope = config.scope;
-      chat = AskLIT.mount({
-        ...config,
-        context,
-        async saveSession(chat) {
-          const result = await action("asklit_save", {
-            scope: config.scope,
-            chat,
-          });
-          if (!result.ok) throw new Error("Could not save conversation");
-        },
-      });
-    } catch {
-      if (current !== generation) return;
-      chat?.destroy();
-      chat = null;
-      console.warn("AskLIT could not load interview context.");
+    const config = await action("asklit_screen", { screen: data.id || "" });
+    if (current !== generation) return;
+    const context = snapshot(data, config);
+    if (chat && config.scope === scope) {
+      chat.setContext(context);
+      return chat;
     }
+    chat?.destroy();
+    scope = config.scope;
+    chat = AskLIT.mount({
+      ...config,
+      context,
+      async saveSession(chat) {
+        const result = await action("asklit_save", {
+          scope: config.scope,
+          chat,
+        });
+        if (!result.ok) throw new Error("Could not save conversation");
+      },
+    });
+    return chat;
+  }
+
+  $(document).on("daPageLoad", () => {
+    const current = ++generation;
+    if (!chat) return waitForOpen();
+    refresh(current).catch(() => {
+      if (generation !== current) return;
+      chat.destroy();
+      chat = null;
+      waitForOpen();
+    });
   });
 })();

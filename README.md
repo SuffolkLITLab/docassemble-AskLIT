@@ -64,7 +64,8 @@ screens may lose fields and answers to fit the API limit. Review the preview.
 ## Data flow and privacy
 
 - The include enables [send question data](https://docassemble.org/docs/initial.html).
-  On each [daPageLoad](https://docassemble.org/docs/functions.html#daPageLoad),
+  The adapter waits until the user first opens chat to request settings and
+  previous answers. On opening and each subsequent [daPageLoad](https://docassemble.org/docs/functions.html#daPageLoad),
   one read-only Docassemble action resolves the configured variables. It never
   requests the entire session dictionary. Selected answers are available to
   the interview page even when external sharing is off.
@@ -96,6 +97,8 @@ screens may lose fields and answers to fit the API limit. Review the preview.
   not access rights. A participant can request a different configured screen.
 - This integration targets public text Q&A. Password unlock, voice, file
   upload, interactive tools and restored source links are outside this widget.
+
+See the [estate planning performance results](benchmarks/README.md) for navigation timings and response sizes.
 
 ## Development
 

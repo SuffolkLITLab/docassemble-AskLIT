@@ -1,0 +1,13 @@
+include:
+  - docassemble.TrustAndEstatesDemo:questionnaire.yml
+  - docassemble.AskLIT:asklit.yml
+---
+variable name: asklit_config
+use objects: False
+data:
+  bot_id: benchmark
+  interview: Estate planning
+  answers:
+    Marital status: marital_status
+    First name: clients[0].name.first
+    Primary guardian: clients[0].guardians[0].appointment.name.first
