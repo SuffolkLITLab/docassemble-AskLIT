@@ -140,6 +140,10 @@ def test_sharing_disclosure_and_policy_links(page):
     expect(sharing).not_to_be_checked()
     privacy = page.locator("#privacy")
     expect(privacy).to_contain_text("with each message")
+    toggle = privacy.locator("summary")
+    expect(privacy.locator("#terms")).to_be_hidden()
+    toggle.press("Enter")
+    expect(privacy.locator("#terms")).to_be_visible()
     expect(privacy).to_contain_text("doesn’t use them to train AI")
     expect(privacy).to_contain_text("saves messages and replies")
     for label, path in [("Terms of service", "/terms"), ("Privacy policy", "/privacy")]:
@@ -150,6 +154,21 @@ def test_sharing_disclosure_and_policy_links(page):
     sharing.check()
     page.evaluate("chat.setContext({question:'Next question'})")
     expect(sharing).to_be_checked()
-    privacy.locator("summary").click()
+    expect(privacy.locator("pre")).to_be_visible()
     expect(privacy.locator("pre")).to_have_text("Next question")
     assert not page.evaluate("requests")
+    page.locator("textarea").fill("Help")
+    page.locator("form button").click()
+    expect(privacy.locator("#terms")).to_be_hidden()
+    expect(sharing).to_be_checked()
+
+
+def test_terms_available_without_context(page):
+    page.evaluate("start({context:null})")
+    expect(page.locator("input")).to_be_hidden()
+    page.locator("summary").click()
+    expect(page.locator("#policy")).to_be_visible()
+    expect(page.locator("#preview")).to_be_hidden()
+    page.locator("#close").click()
+    page.locator("#launch").click()
+    expect(page.locator("#policy")).to_be_hidden()

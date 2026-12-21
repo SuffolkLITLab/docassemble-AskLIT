@@ -59,7 +59,7 @@ Use unique, stable question IDs. Answer paths can be simple names, attributes
 or numeric indices such as `children[0].name.first`. Only defined strings,
 numbers and booleans are returned. Choose individual attributes for objects.
 The bridge limits answers to 30 entries and 500 characters per value. Long
-screens may lose fields and answers to fit the API limit. Review the preview.
+screens may lose fields and answers to fit the API limit. Open “Sharing details, terms & privacy” to review the preview.
 
 ## Data flow and privacy
 
