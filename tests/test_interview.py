@@ -72,3 +72,33 @@ def test_interview(width):
         expect(widget.locator("#status")).to_have_text("Conversation cleared.")
         expect(share).not_to_be_checked()
         browser.close()
+
+
+def test_stale_tab_cannot_replace_saved_conversation():
+    base = os.environ.get("DOCASSEMBLE_TEST_ORIGIN")
+    if not base:
+        pytest.skip("Set DOCASSEMBLE_TEST_ORIGIN to run the browser test")
+    demo = os.environ.get("ASKLIT_TEST_DEMO", "demo.yml")
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
+        page = browser.new_page()
+        page.goto(f"{base}/interview?i=docassemble.AskLIT:{demo}&reset=1")
+        expect(page.locator(".asklit-widget")).to_have_count(1)
+        page.evaluate("""() => {
+            window.callAction = (name, args) => new Promise((resolve, reject) =>
+              da_action_call(name, args, resolve, false, true).fail(reject));
+            window.readChat = () => callAction('asklit_screen', {screen:'guardian', scope:null});
+            window.saveChat = (chat, previous_id=null) =>
+              callAction('asklit_save', {chat, previous_id, scope:window.scope});
+        }""")
+        assert page.evaluate("""async () => {
+            window.scope = (await readChat()).scope;
+            window.firstChat = {id:'a'.repeat(32),token:'b'.repeat(43),share:false};
+            return (await saveChat(firstChat)).ok;
+        }""")
+        assert page.evaluate("async () => (await saveChat({share:true})).conflict")
+        assert page.evaluate("async () => (await readChat()).session.share") is False
+        assert page.evaluate("async () => (await saveChat(null,firstChat.id)).ok")
+        assert page.evaluate("async () => (await saveChat(firstChat,firstChat.id)).conflict")
+        assert page.evaluate("async () => (await readChat()).session") is None
+        browser.close()

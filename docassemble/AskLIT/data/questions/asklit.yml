@@ -13,4 +13,4 @@ code: |
 ---
 event: asklit_save
 code: |
-  json_response(asklit_store(asklit_config, action_argument('scope'), action_argument('chat')))
+  json_response(asklit_store(asklit_config, action_argument('scope'), action_argument('chat'), action_argument('previous_id')))

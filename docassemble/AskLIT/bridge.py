@@ -48,6 +48,8 @@ def asklit_screen_data(config, screen, current_scope=None):
     return {
         **_settings(config),
         "scope": scope,
+        "retentionDays": config.get("retention_days"),
+        "litLabPolicy": config.get("lit_lab_policy"),
         "session": json.loads(saved) if saved else None,
         "interview": config.get("interview", ""),
         "jurisdiction": config.get("jurisdiction", ""),
@@ -57,15 +59,13 @@ def asklit_screen_data(config, screen, current_scope=None):
     }
 
 
-def asklit_store(config, scope, chat):
+def asklit_store(config, scope, chat, previous_id=None):
     if scope != _scope(config):
         return {"ok": False}
     redis = DARedis()
     key = "asklit:" + scope
     # Docassemble serializes action arguments via JSON.
-    if chat is None:
-        redis.delete(key)
-    elif (
+    if chat is not None and not (
         isinstance(chat, dict)
         and type(chat.get("share")) is bool
         and (
@@ -79,7 +79,20 @@ def asklit_store(config, scope, chat):
             )
         )
     ):
-        redis.setex(key, 7 * 86400, json.dumps(chat))
-    else:
         return {"ok": False}
-    return {"ok": True}
+
+    def save(pipe):
+        # A stale tab must not overwrite another tab's chat with a preference,
+        # delete a newer chat, or restore a chat that has just been cleared.
+        saved = json.loads(pipe.get(key) or "{}")
+        pipe.multi()
+        if saved.get("id") != previous_id:
+            return {"ok": False, "conflict": True}
+        if chat is None:
+            pipe.delete(key)
+        else:
+            days = int(config.get("retention_days", 7))
+            pipe.setex(key, days * 86400, json.dumps(chat))
+        return {"ok": True}
+
+    return redis.transaction(save, key, value_from_callable=True)

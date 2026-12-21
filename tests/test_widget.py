@@ -135,7 +135,7 @@ def test_keyboard_and_clear_during_navigation(page):
 
 
 def test_sharing_disclosure_and_policy_links(page):
-    page.evaluate("start({consent:'opt-in'})")
+    page.evaluate("start({consent:'opt-in',litLabPolicy:true})")
     sharing = page.get_by_role("checkbox", name="Include the current question")
     expect(sharing).not_to_be_checked()
     privacy = page.locator("#privacy")
@@ -145,7 +145,7 @@ def test_sharing_disclosure_and_policy_links(page):
     toggle.press("Enter")
     expect(privacy.locator("#terms")).to_be_visible()
     expect(privacy).to_contain_text("doesn’t use them to train AI")
-    expect(privacy).to_contain_text("saves messages and replies for up to 7 days")
+    expect(privacy).to_contain_text("Messages and replies are saved for up to 7 days")
     expect(privacy).to_contain_text("Only authorized LIT Lab staff may review chats")
     for label, path in [("Terms of service", "/terms"), ("Privacy policy", "/privacy")]:
         link = privacy.get_by_role("link", name=label)
@@ -173,3 +173,66 @@ def test_terms_available_without_context(page):
     page.locator("#close").click()
     page.locator("#launch").click()
     expect(page.locator("#policy")).to_be_hidden()
+
+
+def test_custom_host_and_notice(page):
+    page.evaluate("start({retentionDays:1})")
+    expect(page.locator("#notice")).to_be_visible()
+    page.locator("input").uncheck()
+    expect(page.locator("#notice")).to_be_hidden()
+    page.locator("summary").click()
+    expect(page.locator("#retention")).to_contain_text("up to 1 day after")
+    expect(page.locator("#retention")).not_to_contain_text("LIT Lab")
+
+
+def test_retry_after_disconnect(page):
+    page.evaluate("""()=>{
+      AbortSignal.any = AbortSignal.timeout = undefined;
+      start();
+      window.fetch = async (url, init) => {
+        requests.push([url, JSON.parse(init.body)]);
+        if (url.endsWith('/conversations')) return Response.json({id:'chat',token:'token'});
+        throw TypeError("Disconnected");
+      };
+    }""")
+    box = page.locator("textarea")
+    box.fill("Help")
+    for i in range(3):
+        if i == 2:
+            page.evaluate("chat.setContext({question:'Different'})")
+        page.locator("form button").click()
+        expect(box).to_have_value("Help")
+    ids = page.evaluate("requests.slice(1).map(r=>r[1].request_id)")
+    assert ids[0] == ids[1] != ids[2]
+
+
+def test_stale_tab_blocks_send(page):
+    page.evaluate("""start({saveSession:async()=>{throw {code:"session_changed"}}})""")
+    page.locator("input").uncheck()
+    expect(page.locator("#status")).to_contain_text("another tab")
+    page.evaluate("chat.setContext({question:'Different'})")
+    expect(page.locator("form button")).to_be_disabled()
+    page.locator("textarea").fill("Hello")
+    page.keyboard.press("Enter")
+    assert not page.evaluate("requests")
+
+
+def test_partial_clear_and_preference_recovery(page):
+    page.evaluate("start({session:{id:'chat', token:'token', share:true}})")
+    page.evaluate("window.failSave=true")
+    share = page.locator("input")
+    share.uncheck()
+    status = page.locator("#status")
+    expect(status).to_contain_text("Could not save")
+    page.evaluate("window.failSave=false")
+    share.check()
+    expect(status).to_have_text("")
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.locator("#clear").click()
+    page.evaluate("window.failSave=true; finish(200,{deleted:true})")
+    expect(status).to_contain_text("Try Clear chat again")
+    page.evaluate("window.failSave=false")
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.locator("#clear").click()
+    expect(status).to_have_text("Conversation cleared.")
+    assert page.evaluate("saved.at(-1)") is None

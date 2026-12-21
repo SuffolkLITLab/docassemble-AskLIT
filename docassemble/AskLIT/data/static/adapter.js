@@ -37,7 +37,8 @@
       fields: [],
     };
     if (!safe) {
-      for (const field of (data.fields || []).slice(0, 20)) {
+      for (const field of data.fields || []) {
+        if (context.fields.length === 20) break;
         if (
           // Visibility can depend on unsent form values. Omit conditional fields entirely.
           field.active === false ||
@@ -97,15 +98,23 @@
     }
     chat?.destroy();
     scope = config.scope;
+    let previousId = config.session?.id ?? null;
     chat = AskLIT.mount({
       ...config,
       context,
       async saveSession(chat) {
         const result = await action("asklit_save", {
           scope: config.scope,
+          previous_id: previousId,
           chat,
         });
+        if (result.conflict) {
+          throw Object.assign(new Error("Chat changed in another tab"), {
+            code: "session_changed",
+          });
+        }
         if (!result.ok) throw new Error("Could not save conversation");
+        previousId = chat?.id ?? null;
       },
     });
     return chat;
