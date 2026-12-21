@@ -23,7 +23,7 @@ def test_preview_filters_and_navigation_race():
             window.daQuestionData = {
                 id: "first", questionText: "<b>Who?</b><script>private script</script>",
                 subquestionText: "<p>First.</p><p>Next.</p>", fields: [
-                    {label:"private conditional", show_if_var:"choice"},
+                    ...Array(21).fill({label:"private conditional", show_if_var:"choice"}),
                     {label:"private JS", show_if_js:{}},
                     {label:"private inactive", active:false},
                     {choices:[{label:"Unlabelled option"}]},
@@ -69,8 +69,13 @@ def test_preview_filters_and_navigation_race():
         page.evaluate("loadPage();rejectScreen()")
         expect(send).to_be_disabled()
         expect(preview).not_to_contain_text("Safe wording")
-        page.locator("#retry").click()
+        failure = page.locator("#screen-status")
+        expect(failure).to_contain_text("Could not load this screen")
+        expect(failure).to_be_visible()
+        page.locator("#retry").press("Enter")
+        expect(draft).to_be_focused()
         page.evaluate("calls.at(-1)({...config, safeQuestion:'Reconnected'})")
+        expect(failure).to_have_text("")
         expect(draft).to_have_value("Keep my draft")
         expect(preview).to_contain_text("Reconnected")
         expect(send).to_be_enabled()

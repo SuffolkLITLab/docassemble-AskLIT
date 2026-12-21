@@ -47,6 +47,7 @@ The only required setting is `bot_id`. Optional settings inside `data` include
 | Setting | Behavior |
 | --- | --- |
 | `base_url` | Defaults to `https://asklit.suffolklitlab.org`. Use an origin without a path. |
+| `retention_days` | Set this positive integer to match the server’s `ASKLIT_RETENTION_DAYS`. It controls the chat notice and Redis lifetime. The Suffolk LIT Lab default is 7. |
 | `profile` | Published prompt key. Defaults to the first public profile. |
 | `consent` | `opt-in` starts unchecked. `notice` starts checked with a visible disclosure and opt-out. |
 | `interview`, `jurisdiction` | Short descriptive strings. |
@@ -88,10 +89,13 @@ screens may lose fields and answers to fit the API limit. Open “Sharing detail
   the model for this turn. Chat messages and replies can include those facts
   after sharing is switched off. Clear chat to delete the AskLIT conversation.
   The widget links to `/terms` and `/privacy` on your AskLIT server.
+  Custom hosts default to a general notice and omit the retention period
+  unless configured. Only LIT Lab deployments with the same policies should
+  opt into the Suffolk disclosure with `lit_lab_policy: True`.
   Verify that the server matches the disclosure about training and storage
   and check your AI provider’s retention policy before use.
 - Docassemble Redis stores the conversation ID, secret bearer token and
-  sharing choice for seven days after saving, scoped to the interview file,
+  sharing choice for the configured period after saving (default seven days), scoped to the interview file,
   session, signed-in user and bot settings. AskLIT can expire the chat earlier.
   A sharing preference can be saved before the first message. An expired
   conversation preserves that preference while its Redis entry is available.
@@ -99,7 +103,8 @@ screens may lose fields and answers to fit the API limit. Open “Sharing detail
   the interview does not delete an existing AskLIT conversation.
   Resuming the same interview as the same user restores text history on open.
   Anonymous participants sharing the same session can share chat access.
-  Signing in changes scope. Multiple tabs do not sync live. Avoid shared
+  Signing in changes scope. Multiple tabs do not sync live. Reload if another
+  tab has created or cleared a chat and the widget reports a change. Avoid shared
   sessions with confidential answers. Screen mappings control presentation,
   not access rights. A participant can request a different configured screen.
 - This integration targets public text Q&A. Password unlock, voice, file
