@@ -24,6 +24,8 @@ def measure(browser, mode):
         lambda route: route.fulfill(path=os.environ["PHONE_JS"]),
     )
     file = "base" if mode == "base" else "bench"
+    if os.environ.get("LARGE_SESSION") == "1":
+        file = "large-" + file
     page.goto(f"http://localhost/interview?i=docassemble.AskLIT:{file}.yml&reset=1")
     page.wait_for_selector("#daMainQuestion")
     if mode != "base":
@@ -69,6 +71,7 @@ def measure(browser, mode):
         if mode == "open":
             page.wait_for_function("window.fresh")
             preview = page.locator(".asklit-widget pre").text_content()
+            assert "unshared_" not in preview
             if step != "back":
                 assert f"First name — {name}" in preview
             yield "refresh_ms", page.evaluate("fresh-screenTime")

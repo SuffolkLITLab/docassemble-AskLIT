@@ -51,3 +51,26 @@ navigation times, decoded response bytes and context refresh times. The
 adapter waits for the first click before loading settings, prior answers
 or saved chat credentials. Once activated it keeps refreshing even when
 minimized, until the page is fully reloaded.
+
+### Stress test with unrelated answers
+
+To simulate a larger saved session, prepend `synthetic.yml` to each wrapper.
+This adds 2,000 strings in a dictionary that the adapter has no permission
+to share. Copy the two generated files to the same test package directory
+before running the last command.
+
+```sh
+for name in base bench; do
+  { cat benchmarks/synthetic.yml; echo '---'; cat "benchmarks/$name.yml"; } > "/tmp/large-$name.yml"
+done
+# Install /tmp/large-base.yml and /tmp/large-bench.yml on the test server.
+PHONE_JS=/tmp/intl.js LARGE_SESSION=1 python benchmarks/estate.py 6
+```
+
+In the local stress test the synthetic dictionary serialized to 549,781
+bytes. We measured another 18 transitions per mode. Median navigation was
+249 ms without the package, 251 ms with chat unopened and 262 ms with chat
+open. Refreshing context took a median 57 ms after navigation. The median
+action response stayed at 356 bytes, and the preview contained the edited
+name and no synthetic entries. This checks the size of the returned data.
+It does not establish a bound on server work for complex Docassemble objects.

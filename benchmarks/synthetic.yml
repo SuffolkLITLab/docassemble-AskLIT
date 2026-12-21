@@ -1,0 +1,5 @@
+---
+mandatory: True
+code: |
+  if not defined("bench_answers"):
+    bench_answers = {"synthetic_" + str(i): ("unshared_" + str(i) + "_" + "x" * 242) for i in range(2000)}
