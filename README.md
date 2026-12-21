@@ -87,7 +87,9 @@ screens may lose fields and answers to fit the API limit. Review the preview.
 - AskLIT can use the question for knowledge retrieval. The snapshot goes to
   the model for this turn. Chat messages and replies can include those facts
   after sharing is switched off. Clear chat to delete the AskLIT conversation.
-  Check your hosting and provider retention policies before use.
+  The widget links to `/terms` and `/privacy` on your AskLIT server.
+  Verify that the server matches the disclosure about training and storage
+  and check your AI provider’s retention policy before use.
 - Docassemble Redis stores the conversation ID, secret bearer token and
   sharing choice for seven days after saving, scoped to the interview file,
   session, signed-in user and bot settings. AskLIT can expire the chat earlier.

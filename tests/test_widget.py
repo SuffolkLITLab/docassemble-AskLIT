@@ -132,3 +132,24 @@ def test_keyboard_and_clear_during_navigation(page):
     expect(page.locator("form button")).to_be_disabled()
     page.evaluate("chat.setContext({question:'New screen'})")
     expect(page.locator("form button")).to_be_enabled()
+
+
+def test_sharing_disclosure_and_policy_links(page):
+    page.evaluate("start({consent:'opt-in'})")
+    sharing = page.get_by_role("checkbox", name="Include the current question")
+    expect(sharing).not_to_be_checked()
+    privacy = page.locator("#privacy")
+    expect(privacy).to_contain_text("with each message")
+    expect(privacy).to_contain_text("doesn’t use them to train AI")
+    expect(privacy).to_contain_text("saves messages and replies")
+    for label, path in [("Terms of service", "/terms"), ("Privacy policy", "/privacy")]:
+        link = privacy.get_by_role("link", name=label)
+        expect(link).to_have_attribute("href", "https://example.invalid" + path)
+        expect(link).to_have_attribute("target", "_blank")
+        expect(link).to_have_attribute("rel", "noopener noreferrer")
+    sharing.check()
+    page.evaluate("chat.setContext({question:'Next question'})")
+    expect(sharing).to_be_checked()
+    privacy.locator("summary").click()
+    expect(privacy.locator("pre")).to_have_text("Next question")
+    assert not page.evaluate("requests")
