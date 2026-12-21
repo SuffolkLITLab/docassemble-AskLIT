@@ -1,0 +1,16 @@
+features:
+  send question data: True
+  javascript:
+    - docassemble.AskLIT:asklit-widget.js
+    - docassemble.AskLIT:adapter.js
+---
+modules:
+  - docassemble.AskLIT.bridge
+---
+event: asklit_screen
+code: |
+  json_response(asklit_screen_data(asklit_config, action_argument('screen')))
+---
+event: asklit_save
+code: |
+  json_response(asklit_store(asklit_config, action_argument('scope'), action_argument('chat')))

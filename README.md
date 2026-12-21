@@ -1,0 +1,119 @@
+# docassemble.AskLIT
+
+Add a collapsible AskLIT chat to a Docassemble interview. On small screens the
+chat opens as a bottom drawer. Users can keep chatting as they navigate, ask
+“What does this mean?”, preview the details that will be shared, and turn
+sharing off at any time. Chat never fills in or submits interview answers.
+
+## Set up
+
+1. Use a published, public text assistant on an [AskLIT](https://github.com/SuffolkLITLab/asklit)
+   server that supports message context and conversation history. Add your
+   Docassemble origin to the server’s `ASKLIT_CORS_ORIGINS`, for example
+   `https://interviews.example.org`. This requires access to the AskLIT server
+   configuration. Use HTTPS in production.
+2. From Docassemble’s package manager, install
+   `https://github.com/SuffolkLITLab/docassemble-AskLIT` from branch `main`.
+3. Include the package and define `asklit_config` in your interview. Replace
+   the bot ID with the public ID, not a secret or the chat page URL.
+
+```yaml
+include:
+  - docassemble.AskLIT:asklit.yml
+---
+variable name: asklit_config
+use objects: False
+data:
+  bot_id: "YOUR_PUBLIC_BOT_ID"
+  interview: Estate planning
+  screens:
+    trustee:
+      answers:
+        Guardian: guardian_name
+      guidance: Explain how these roles differ. Don't assume suitability.
+```
+
+The [example interview](docassemble/AskLIT/data/questions/demo.yml) asks for a
+guardian, then a trustee. Copy it into your package or Playground and set the
+bot ID. Enter a fictional name like Jim, continue, open AskLIT, enable sharing,
+and ask “What should I consider when picking someone?” The model receives the
+trustee screen and the name you entered. Its answer depends on your bot’s
+prompt, model and sources.
+
+## Configure sharing
+
+The only required setting is `bot_id`. Optional settings inside `data` include
+
+| Setting | Behavior |
+| --- | --- |
+| `base_url` | Defaults to `https://asklit.suffolklitlab.org`. Use an origin without a path. |
+| `profile` | Published prompt key. Defaults to the first public profile. |
+| `consent` | `opt-in` starts unchecked. `notice` starts checked with a visible disclosure and opt-out. |
+| `interview`, `jurisdiction` | Short descriptive strings. |
+| `answers` | Map friendly labels to previously defined variables. Empty by default. |
+| `screens` | Map question IDs to overrides. A screen’s `answers` replaces the global mapping. Use `answers: {}` to suppress earlier answers on that screen. |
+| `screens.<id>.guidance` | A short hint, treated as untrusted context. Put binding instructions in the bot prompt. |
+| `screens.<id>.safe_question` | Replace rendered question text and omit the subquestion, field labels and choices. |
+
+Use unique, stable question IDs. Answer paths can be simple names, attributes
+or numeric indices such as `children[0].name.first`. Only defined strings,
+numbers and booleans are returned. Choose individual attributes for objects.
+The bridge limits answers to 30 entries and 500 characters per value. Long
+screens may lose fields and answers to fit the API limit. Review the preview.
+
+## Data flow and privacy
+
+- The include enables [send question data](https://docassemble.org/docs/initial.html).
+  On each [daPageLoad](https://docassemble.org/docs/functions.html#daPageLoad),
+  one read-only Docassemble action resolves the configured variables. It never
+  requests the entire session dictionary. Selected answers are available to
+  the interview page even when external sharing is off.
+- Only sending a chat message with sharing enabled attaches the current
+  snapshot to an AskLIT request. It includes the question ID, language,
+  plain question and explanatory text, field labels, types and choice labels.
+  The adapter excludes field defaults, live input values, uploads and raw
+  session IDs. Rendered text and choices can still contain personal details.
+  Use safe wording for sensitive screens, for example
+
+  ```yaml
+  screens:
+    account:
+      safe_question: Enter the account information from your statement.
+      answers: {}
+  ```
+
+- AskLIT can use the question for knowledge retrieval. The snapshot goes to
+  the model for this turn. Chat messages and replies can include those facts
+  after sharing is switched off. Clear chat to delete the AskLIT conversation.
+  Check your hosting and provider retention policies before use.
+- Docassemble Redis stores the conversation ID, secret bearer token and
+  sharing choice for seven days after saving, scoped to the interview file,
+  session, signed-in user and bot settings. AskLIT can expire the chat earlier.
+  Resuming the same interview as the same user restores text history on open.
+  Anonymous participants sharing the same session can share chat access.
+  Signing in changes scope. Multiple tabs do not sync live. Avoid shared
+  sessions with confidential answers. Screen mappings control presentation,
+  not access rights. A participant can request a different configured screen.
+- This integration targets public text Q&A. Password unlock, voice, file
+  upload, interactive tools and restored source links are outside this widget.
+
+## Development
+
+The reusable widget is vendored from AskLIT’s
+`asklit/hosted/static/asklit-widget.js` so the interview loads local scripts.
+Copy that file unchanged into `docassemble/AskLIT/data/static/` when updating.
+The Docassemble-specific code lives in `adapter.js`, `bridge.py` and `asklit.yml`.
+
+Run `python -m build` to produce the distribution. For the browser tests,
+install this package on a local Docassemble test server and leave the demo’s
+placeholder ID unchanged. The test intercepts the AskLIT API by default.
+
+```sh
+python -m pip install pytest playwright
+python -m playwright install chromium
+DOCASSEMBLE_TEST_ORIGIN=http://localhost python -m pytest tests
+```
+
+To exercise a local AskLIT test backend, set `ASKLIT_TEST_ORIGIN` to its
+origin and `ASKLIT_TEST_DEMO` to a copy of the demo configured with that origin
+and a test bot. Use a fake completion returning `Grounded answer`.

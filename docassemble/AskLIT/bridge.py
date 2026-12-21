@@ -1,0 +1,76 @@
+"""Resolve author-selected facts and keep chat capabilities outside the answer dictionary."""
+
+import hashlib
+import json
+import re
+
+from docassemble.base.util import DARedis, current_context, defined, user_info, value
+
+__all__ = ["asklit_screen_data", "asklit_store"]
+
+
+def _settings(config):
+    return {
+        "botId": config["bot_id"],
+        "baseUrl": config.get("base_url", "https://asklit.suffolklitlab.org"),
+        "profile": config.get("profile", ""),
+        "consent": config.get("consent", "opt-in"),
+    }
+
+
+def _scope(config):
+    context = current_context()
+    parts = [context.filename, context.session, user_info().id, _settings(config)]
+    return hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()
+
+
+def _answers(mapping):
+    result = {}
+    for label, path in mapping.items():
+        # Only static author-selected names, never paths supplied by the browser.
+        if not re.fullmatch(r"[A-Za-z]\w*(?:(?:\.\w+)|(?:\[\d+\]))*", path):
+            continue
+        if defined(path):
+            answer = value(path)
+            if type(answer) in (str, int, float, bool):
+                result[str(label)[:120]] = str(answer)[:500]
+        if len(result) == 30:
+            break
+    return result
+
+
+def asklit_screen_data(config, screen):
+    scope = _scope(config)
+    saved = DARedis().get("asklit:" + scope)
+    options = config.get("screens", {}).get(str(screen), {})
+    return {
+        **_settings(config),
+        "scope": scope,
+        "session": json.loads(saved) if saved else None,
+        "interview": config.get("interview", ""),
+        "jurisdiction": config.get("jurisdiction", ""),
+        "safeQuestion": options.get("safe_question"),
+        "guidance": options.get("guidance", ""),
+        "answers": _answers(options.get("answers", config.get("answers", {}))),
+    }
+
+
+def asklit_store(config, scope, chat):
+    if scope != _scope(config):
+        return {"ok": False}
+    redis = DARedis()
+    key = "asklit:" + scope
+    # Docassemble serializes action arguments via JSON.
+    if chat is None:
+        redis.delete(key)
+    elif (
+        isinstance(chat, dict)
+        and set(chat) == {"id", "token", "share"}
+        and re.fullmatch(r"[a-f0-9]{32}", str(chat["id"]))
+        and re.fullmatch(r"[A-Za-z0-9_-]{43}", str(chat["token"]))
+        and type(chat["share"]) is bool
+    ):
+        redis.setex(key, 7 * 86400, json.dumps(chat))
+    else:
+        return {"ok": False}
+    return {"ok": True}

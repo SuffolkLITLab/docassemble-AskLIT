@@ -1,0 +1,39 @@
+metadata:
+  title: AskLIT estate planning example
+---
+include:
+  - docassemble.AskLIT:asklit.yml
+---
+variable name: asklit_config
+use objects: False
+data:
+  bot_id: REPLACE_WITH_PUBLIC_BOT_ID
+  interview: Estate planning
+  screens:
+    trustee:
+      answers:
+        Guardian: guardian_name
+      guidance: Explain the roles separately. Ask about the person's willingness and skills.
+---
+mandatory: True
+code: |
+  guardian_name
+  trustee_name
+  done
+---
+id: guardian
+question: Who would you like to name as guardian for your children?
+fields:
+  - Name: guardian_name
+---
+id: trustee
+question: Who would you like to name as trustee?
+subquestion: You can ask the assistant what this role involves.
+fields:
+  - Name: trustee_name
+---
+id: finished
+event: done
+question: Thank you for trying the example.
+buttons:
+  - Exit: exit

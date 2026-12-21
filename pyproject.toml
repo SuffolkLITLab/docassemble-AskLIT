@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "docassemble.AskLIT"
+version = "0.1.0"
+description = "Context-aware AskLIT chat for Docassemble interviews"
+readme = "README.md"
+requires-python = ">=3.10"
+
+[project.urls]
+Homepage = "https://github.com/SuffolkLITLab/docassemble-AskLIT"
+
+[tool.setuptools.packages.find]
+include = ["docassemble.AskLIT"]
+
+[tool.setuptools.package-data]
+"docassemble.AskLIT" = ["data/questions/*.yml", "data/static/*.js"]
