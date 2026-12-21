@@ -145,7 +145,8 @@ def test_sharing_disclosure_and_policy_links(page):
     toggle.press("Enter")
     expect(privacy.locator("#terms")).to_be_visible()
     expect(privacy).to_contain_text("doesn’t use them to train AI")
-    expect(privacy).to_contain_text("saves messages and replies")
+    expect(privacy).to_contain_text("saves messages and replies for up to 7 days")
+    expect(privacy).to_contain_text("Only authorized LIT Lab staff may review chats")
     for label, path in [("Terms of service", "/terms"), ("Privacy policy", "/privacy")]:
         link = privacy.get_by_role("link", name=label)
         expect(link).to_have_attribute("href", "https://example.invalid" + path)
