@@ -1,6 +1,6 @@
 # Estate planning questionnaire benchmark
 
-We used the installed [TrustAndEstatesDemo](https://github.com/SuffolkLITLab/docassemble-TrustAndEstatesDemo)
+We used the installed TrustAndEstatesDemo
 client questionnaire on local Docassemble 1.10.15. The package has 6,017 lines
 of interview YAML across 12 files. The test exercises the opening personal
 information screen and marital status screen, not every branch or a fully
@@ -32,7 +32,8 @@ load, slow networks or late-interview session size.
 
 ## Reproduce
 
-Install both packages on a local Docassemble test instance at
+This test requires separate access to the private TrustAndEstatesDemo package.
+Install it and docassemble.AskLIT on a local Docassemble test instance at
 `http://localhost`. In a disposable test installation, copy `base.yml` and
 `bench.yml` from this directory into the installed AskLIT package’s
 `data/questions/`. Install Playwright and Chromium as in the main README.
