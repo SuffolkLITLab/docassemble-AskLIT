@@ -12,8 +12,8 @@ __all__ = ["asklit_screen_data", "asklit_store"]
 def _settings(config):
     return {
         "botId": config["bot_id"],
-        "baseUrl": config.get("base_url", "https://asklit.suffolklitlab.org"),
-        "profile": config.get("profile", ""),
+        "baseUrl": config.get("base_url") or "https://asklit.suffolklitlab.org",
+        "profile": config.get("profile") or "",
         "consent": config.get("consent", "opt-in"),
     }
 
@@ -26,9 +26,11 @@ def _scope(config):
 
 def _answers(mapping):
     result = {}
-    for label, path in mapping.items():
+    for label, path in (mapping or {}).items():
         # Only static author-selected names, never paths supplied by the browser.
-        if not re.fullmatch(r"[A-Za-z]\w*(?:(?:\.\w+)|(?:\[\d+\]))*", path):
+        if not isinstance(path, str) or not re.fullmatch(
+            r"[A-Za-z]\w*(?:(?:\.\w+)|(?:\[\d+\]))*", path
+        ):
             continue
         if defined(path):
             answer = value(path)
@@ -39,10 +41,10 @@ def _answers(mapping):
     return result
 
 
-def asklit_screen_data(config, screen):
+def asklit_screen_data(config, screen, current_scope=None):
     scope = _scope(config)
-    saved = DARedis().get("asklit:" + scope)
-    options = config.get("screens", {}).get(str(screen), {})
+    saved = None if current_scope == scope else DARedis().get("asklit:" + scope)
+    options = (config.get("screens") or {}).get(str(screen)) or {}
     return {
         **_settings(config),
         "scope": scope,
@@ -65,10 +67,17 @@ def asklit_store(config, scope, chat):
         redis.delete(key)
     elif (
         isinstance(chat, dict)
-        and set(chat) == {"id", "token", "share"}
-        and re.fullmatch(r"[a-f0-9]{32}", str(chat["id"]))
-        and re.fullmatch(r"[A-Za-z0-9_-]{43}", str(chat["token"]))
-        and type(chat["share"]) is bool
+        and type(chat.get("share")) is bool
+        and (
+            set(chat) == {"share"}
+            or (
+                set(chat) == {"id", "token", "share"}
+                and type(chat["id"]) is str
+                and re.fullmatch(r"[a-f0-9]{32}", chat["id"])
+                and type(chat["token"]) is str
+                and re.fullmatch(r"[A-Za-z0-9_-]{43}", chat["token"])
+            )
+        )
     ):
         redis.setex(key, 7 * 86400, json.dumps(chat))
     else:

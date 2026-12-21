@@ -72,7 +72,8 @@ screens may lose fields and answers to fit the API limit. Review the preview.
 - Only sending a chat message with sharing enabled attaches the current
   snapshot to an AskLIT request. It includes the question ID, language,
   plain question and explanatory text, field labels, types and choice labels.
-  The adapter excludes field defaults, live input values, uploads and raw
+  The adapter excludes field defaults, live input values, uploads, inactive
+  fields, conditional fields (including those shown after typing) and raw
   session IDs. Rendered text and choices can still contain personal details.
   Use safe wording for sensitive screens, for example
 
@@ -90,6 +91,10 @@ screens may lose fields and answers to fit the API limit. Review the preview.
 - Docassemble Redis stores the conversation ID, secret bearer token and
   sharing choice for seven days after saving, scoped to the interview file,
   session, signed-in user and bot settings. AskLIT can expire the chat earlier.
+  A sharing preference can be saved before the first message. An expired
+  conversation preserves that preference while its Redis entry is available.
+  Clear chat resets the choice to the configured default. Leaving or restarting
+  the interview does not delete an existing AskLIT conversation.
   Resuming the same interview as the same user restores text history on open.
   Anonymous participants sharing the same session can share chat access.
   Signing in changes scope. Multiple tabs do not sync live. Avoid shared

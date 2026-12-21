@@ -9,13 +9,15 @@
     template.innerHTML = String(html ?? "");
     template.content
       .querySelectorAll(
-        "script,style,form,textarea,select,input,button,[hidden]",
+        "script,style,form,textarea,select,input,button,[hidden],.d-none,[aria-hidden=true]",
       )
       .forEach((node) => node.remove());
-    return template.content.textContent
-      .replace(/\s+/g, " ")
-      .trim()
-      .slice(0, limit);
+    template.content
+      .querySelectorAll("p,div,li,br,tr,td,th,h1,h2,h3,h4,h5,h6")
+      .forEach((node) => node.after(" "));
+    return Array.from(template.content.textContent.replace(/\s+/g, " ").trim())
+      .slice(0, limit)
+      .join("");
   }
 
   function snapshot(data, config) {
@@ -37,7 +39,11 @@
     if (!safe) {
       for (const field of (data.fields || []).slice(0, 20)) {
         if (
-          !field.label ||
+          // Visibility can depend on unsent form values. Omit conditional fields entirely.
+          field.active === false ||
+          "show_if_var" in field ||
+          "show_if_js" in field ||
+          (!field.label && !field.choices?.length) ||
           /password|file|camera|signature|hidden/i.test(field.datatype)
         )
           continue;
@@ -79,7 +85,10 @@
   async function refresh(current = ++generation) {
     const data = window.daQuestionData || {};
     chat?.pause();
-    const config = await action("asklit_screen", { screen: data.id || "" });
+    const config = await action("asklit_screen", {
+      screen: data.id || "",
+      scope: chat ? scope : null,
+    });
     if (current !== generation) return;
     const context = snapshot(data, config);
     if (chat && config.scope === scope) {
@@ -102,14 +111,13 @@
     return chat;
   }
 
-  $(document).on("daPageLoad", () => {
+  function loadScreen() {
     const current = ++generation;
     if (!chat) return waitForOpen();
     refresh(current).catch(() => {
       if (generation !== current) return;
-      chat.destroy();
-      chat = null;
-      waitForOpen();
+      chat.refreshFailed(loadScreen);
     });
-  });
+  }
+  $(document).on("daPageLoad", loadScreen);
 })();

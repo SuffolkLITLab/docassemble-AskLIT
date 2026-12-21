@@ -1,0 +1,134 @@
+"""Exercise lifecycle failures with synthetic API responses in a real browser."""
+
+import os
+from pathlib import Path
+
+import pytest
+from playwright.sync_api import expect, sync_playwright
+
+STATIC = Path(__file__).resolve().parents[1] / "docassemble/AskLIT/data/static"
+
+
+@pytest.fixture
+def page():
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
+        tab = browser.new_page(viewport={"width": 390, "height": 380})
+        errors = []
+        tab.on("pageerror", lambda e: errors.append(str(e)))
+        tab.set_content("<body></body>")
+        tab.add_script_tag(path=STATIC / "asklit-widget.js")
+        tab.evaluate("""()=>{
+          window.saved = [];
+          window.requests = [];
+          window.start = (extra={}) => {
+            window.chat = AskLIT.mount({
+              botId:"bot", baseUrl:"https://example.invalid", consent:"notice",
+              context:{question:"Old screen",answers:{Guardian:"Jim"}},
+              saveSession: async value=> {saved.push(value); if(window.failSave) throw Error("failed")},
+              ...extra
+            });
+            chat.open();
+          };
+          window.fetch = async (url, init)=>{
+            requests.push([url,init.body && JSON.parse(init.body)]);
+            if (url.endsWith('/history')) return Response.json({bot_id:"bot",messages:[]});
+            if (url.endsWith('/conversations')) return Response.json({id:"chat",token:"token"});
+            return new Promise(resolve=>window.finish = (status, data)=>resolve(Response.json(data,{status})));
+          };
+        }""")
+        yield tab
+        browser.close()
+        assert not errors
+
+
+def test_expired_opt_out_and_stale_screen(page):
+    page.evaluate("start({session:{id:'old',token:'old',share:false}})")
+    send = page.locator("form button")
+    expect(send).to_be_enabled()
+    page.locator("textarea").fill("Hello")
+    send.click()
+    page.evaluate(
+        "chat.pause();finish(404,{detail:'Conversation not found or expired.'})"
+    )
+    expect(page.locator("#status")).to_contain_text("expired")
+    expect(page.locator("input")).not_to_be_checked()
+    expect(page.locator("textarea")).to_have_value("Hello")
+    expect(send).to_be_disabled()
+    assert page.evaluate("saved") == [{"share": False}]
+    page.evaluate("chat.setContext({question:'New screen'})")
+    send.click()
+    page.wait_for_function("requests.length===4")
+    assert "context" not in page.evaluate("requests.at(-1)[1]")
+    page.evaluate("finish(200,{answer:'Reply',sources:null})")
+    expect(page.locator(".assistant")).to_contain_text("Reply")
+    assert page.locator("#log").bounding_box()["height"] >= 60
+
+
+def test_preference_only_and_expired_save_failure(page):
+    page.evaluate("start()")
+    page.locator("input").uncheck()
+    assert page.evaluate("saved") == [{"share": False}]
+    page.evaluate("chat.destroy();start({session:saved[0]})")
+    expect(page.locator("input")).not_to_be_checked()
+    assert not page.evaluate("requests")
+    page.locator("textarea").fill("First")
+    page.locator("form button").click()
+    page.wait_for_function("window.finish !== undefined")
+    page.locator("textarea").fill("Next draft")
+    page.evaluate(
+        "window.failSave=true;finish(404,{detail:'Conversation not found or expired.'})"
+    )
+    expect(page.locator("#status")).to_contain_text("Could not save")
+    expect(page.locator("textarea")).to_have_value("Next draft")
+    expect(page.locator("input")).not_to_be_checked()
+
+
+def test_destroyed_history_cannot_clear_new_chat(page):
+    page.evaluate("""()=>{
+      window.fetch=()=>new Promise(resolve=>window.expire=()=>resolve(Response.json(
+        {detail:'Conversation not found or expired.'},{status:404})));
+      start({session:{id:'old',token:'token',share:true}});
+      chat.destroy();
+      start();
+      expire();
+    }""")
+    expect(page.locator("#panel")).to_be_visible()
+    assert page.evaluate("saved") == []
+
+
+def test_unknown_history_endpoint_preserves_session(page):
+    page.evaluate("""()=>{
+      window.fetch=async()=>Response.json({detail:'Not Found'},{status:404});
+      start({session:{id:'old',token:'token',share:false}});
+    }""")
+    expect(page.locator("#status")).to_contain_text("History unavailable")
+    assert not page.evaluate("saved")
+    expect(page.locator("form button")).to_be_disabled()
+
+
+def test_failed_first_save_cleans_up_and_keeps_draft(page):
+    page.evaluate("window.failSave = true; start()")
+    page.locator("textarea").fill("First question")
+    page.locator("form button").click()
+    page.wait_for_function("requests.length === 2")
+    assert page.evaluate("requests[1][0].endsWith('/conversations/chat')")
+    page.evaluate("finish(200,{deleted:true})")
+    expect(page.locator("textarea")).to_have_value("First question")
+    expect(page.locator("#status")).to_contain_text("try again")
+
+
+def test_keyboard_and_clear_during_navigation(page):
+    page.evaluate("start({session:{id:'chat', token:'token',share:true}})")
+    expect(page.locator("form button")).to_be_enabled()
+    page.keyboard.press("Escape")
+    expect(page.locator("#launch")).to_be_focused()
+    page.keyboard.press("Enter")
+    expect(page.locator("textarea")).to_be_focused()
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.locator("#clear").click()
+    page.evaluate("chat.pause();finish(200,{deleted:true})")
+    expect(page.locator("#status")).to_contain_text("cleared")
+    expect(page.locator("form button")).to_be_disabled()
+    page.evaluate("chat.setContext({question:'New screen'})")
+    expect(page.locator("form button")).to_be_enabled()

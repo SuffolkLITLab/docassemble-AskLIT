@@ -9,7 +9,7 @@ modules:
 ---
 event: asklit_screen
 code: |
-  json_response(asklit_screen_data(asklit_config, action_argument('screen')))
+  json_response(asklit_screen_data(asklit_config, action_argument('screen'), action_argument('scope')))
 ---
 event: asklit_save
 code: |

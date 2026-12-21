@@ -18,11 +18,15 @@ def test_preview_filters_and_navigation_race():
             window.$ = () => ({on(name, callback) {window.loadPage = callback;}});
             window.da_action_call = (name, args, callback) => {
                 calls.push(callback);
-                return {fail() {}};
+                return {fail(reject) { window.rejectScreen = reject; }};
             };
             window.daQuestionData = {
                 id: "first", questionText: "<b>Who?</b><script>private script</script>",
-                subquestionText: "Optional details", fields: [
+                subquestionText: "<p>First.</p><p>Next.</p>", fields: [
+                    {label:"private conditional", show_if_var:"choice"},
+                    {label:"private JS", show_if_js:{}},
+                    {label:"private inactive", active:false},
+                    {choices:[{label:"Unlabelled option"}]},
                     {label: "Role", default: "private default", datatype:"radio",
                      choices: [{label: "Guardian", value: "private key"}]},
                     {label: "private attachment", datatype:"file"}
@@ -41,6 +45,8 @@ def test_preview_filters_and_navigation_race():
         page.evaluate("calls[0](config)")
         preview = page.locator(".asklit-widget pre")
         expect(preview).to_contain_text("Guardian")
+        expect(preview).to_contain_text("Unlabelled option")
+        expect(preview).to_contain_text("First. Next.")
         expect(preview).not_to_contain_text("private")
         expect(page.locator(".asklit-widget input")).to_be_checked()
         page.evaluate("""() => {
@@ -58,4 +64,18 @@ def test_preview_filters_and_navigation_race():
         expect(preview).to_contain_text("Safe wording")
         expect(preview).not_to_contain_text("private")
         expect(preview).not_to_contain_text("old question")
+        draft = page.locator(".asklit-widget textarea")
+        draft.fill("Keep my draft")
+        page.evaluate("loadPage();rejectScreen()")
+        expect(send).to_be_disabled()
+        expect(preview).not_to_contain_text("Safe wording")
+        page.locator("#retry").click()
+        page.evaluate("calls.at(-1)({...config, safeQuestion:'Reconnected'})")
+        expect(draft).to_have_value("Keep my draft")
+        expect(preview).to_contain_text("Reconnected")
+        expect(send).to_be_enabled()
+        page.evaluate("loadPage();calls.at(-1)({...config,scope:'different'})")
+        expect(page.locator(".asklit-widget")).to_have_count(1)
+        expect(page.locator("#launch")).to_be_visible()
+        expect(draft).to_have_value("")
         browser.close()
