@@ -236,3 +236,12 @@ def test_partial_clear_and_preference_recovery(page):
     page.locator("#clear").click()
     expect(status).to_have_text("Conversation cleared.")
     assert page.evaluate("saved.at(-1)") is None
+
+
+def test_footer_is_optional_plain_text(page):
+    page.evaluate("start()")
+    expect(page.locator("footer")).to_be_hidden()
+    page.evaluate("chat.destroy(); start({footer:'<em>Reminder</em>'})")
+    expect(page.locator("footer")).to_have_text("<em>Reminder</em>")
+    expect(page.locator("footer em")).to_have_count(0)
+    expect(page.locator("textarea")).to_have_accessible_description("<em>Reminder</em>")

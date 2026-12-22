@@ -32,12 +32,12 @@ data:
         Guardian: guardian_name
       guidance: >-
         If asked for trustee ideas, mention the shared guardian as one option.
-        Explain a tradeoff and make clear this is not legal advice.
+        Explain a tradeoff between combining and separating the roles.
 ```
 
 The [example interview](docassemble/AskLIT/data/questions/demo.yml) asks for a
 guardian, then a trustee. Copy it into your package or Playground and set the
-bot ID. Enter a fictional name like Jim, continue, open AskLIT, enable sharing,
+bot ID. Enter a fictional name like Jim, continue, open AskLIT, leave sharing checked,
 and ask “What should I consider when picking someone?” The model receives the
 trustee screen and the name you entered. Its answer depends on your bot’s
 prompt, model and sources.
@@ -46,15 +46,32 @@ For this example, the assistant’s Studio instructions should allow it to
 suggest people as options. A screen hint cannot override a bot that forbids
 individual suggestions. Here’s a sample prompt.
 
-> When asked who to consider for trustee, start with the name of the person
+> Answer conversationally in two or three short sentences unless more detail
+> is requested. When asked who to consider for trustee, start with the name of the person
 > chosen as guardian for the children if shared. Present that person as one
 > option, including on follow-ups. Explain a tradeoff between
 > combining and separating the roles. Ask about willingness and financial
-> skills. State that this is not legal advice. Never assume the guardian is
+> skills. The chat footer already displays a disclaimer. Never assume the guardian is
 > qualified or has been chosen as trustee. If no name is shared, offer
 > criteria without inventing a candidate.
 
 ## Configure sharing
+
+Starting in 0.1.6, sharing is checked by default for new Docassemble chats.
+Users see a reminder and can uncheck the box before sending a message.
+Only the current screen and any answers you explicitly select are included
+with their message. Opening chat or navigating alone sends no interview
+details to AskLIT. Existing saved sharing choices survive an upgrade.
+
+To start unchecked, add `consent: opt-in` alongside `bot_id` in `asklit_config`.
+
+```yaml
+variable name: asklit_config
+use objects: False
+data:
+  bot_id: "YOUR_PUBLIC_BOT_ID"
+  consent: opt-in
+```
 
 The only required setting is `bot_id`. Optional settings inside `data` include
 
@@ -63,7 +80,8 @@ The only required setting is `bot_id`. Optional settings inside `data` include
 | `base_url` | Defaults to `https://asklit.suffolklitlab.org`. Use an origin without a path. |
 | `retention_days` | Set this positive integer to match the server’s `ASKLIT_RETENTION_DAYS`. It controls the chat notice and Redis lifetime. The Suffolk LIT Lab default is 7. |
 | `profile` | Published prompt key. Defaults to the first public profile. |
-| `consent` | `opt-in` starts unchecked. `notice` starts checked with a visible disclosure and opt-out. |
+| `footer` | Plain text shown above the message box. Defaults to “This is not legal advice.” Set `footer: ""` to hide it. |
+| `consent` | `notice` (default) starts checked with a visible reminder. `opt-in` starts unchecked. |
 | `interview`, `jurisdiction` | Short descriptive strings. |
 | `answers` | Map friendly labels to previously defined variables. Empty by default. |
 | `screens` | Map question IDs to overrides. A screen’s `answers` replaces the global mapping. Use `answers: {}` to suppress earlier answers on that screen. |

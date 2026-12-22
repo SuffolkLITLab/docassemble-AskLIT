@@ -14,13 +14,18 @@ def _settings(config):
         "botId": config["bot_id"],
         "baseUrl": config.get("base_url") or "https://asklit.suffolklitlab.org",
         "profile": config.get("profile") or "",
-        "consent": config.get("consent", "opt-in"),
+        "consent": config.get("consent", "notice"),
     }
 
 
 def _scope(config):
     context = current_context()
-    parts = [context.filename, context.session, user_info().id, _settings(config)]
+    settings = _settings(config)
+    # Keep the pre-0.1.6 Redis key for interviews that omit consent so an
+    # upgrade preserves existing chats and saved opt-outs.
+    if "consent" not in config:
+        settings["consent"] = "opt-in"
+    parts = [context.filename, context.session, user_info().id, settings]
     return hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()
 
 
@@ -48,6 +53,7 @@ def asklit_screen_data(config, screen, current_scope=None):
     return {
         **_settings(config),
         "scope": scope,
+        "footer": config.get("footer", "This is not legal advice."),
         "retentionDays": config.get("retention_days"),
         "litLabPolicy": config.get("lit_lab_policy"),
         "session": json.loads(saved) if saved else None,

@@ -16,7 +16,7 @@ data:
       guidance: >-
         When asked for trustee suggestions, mention the person chosen as
         guardian for the children as one option if shared. Briefly explain
-        a tradeoff. This is not legal advice. For follow-ups, answer only
+        a tradeoff. For follow-ups, answer only
         the new question. Do not assume a trustee has been chosen.
 ---
 mandatory: True
