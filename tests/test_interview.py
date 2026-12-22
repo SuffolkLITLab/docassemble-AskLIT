@@ -87,6 +87,14 @@ def test_interview(width):
         widget.locator("#clear").click()
         expect(widget.locator("#status")).to_have_text("Conversation cleared.")
         expect(share).to_be_checked()
+        share.uncheck()
+        expect(share).to_be_enabled()
+        page.once("dialog", lambda dialog: dialog.accept())
+        widget.locator("#clear").click()
+        expect(widget.locator("#status")).to_have_text("Conversation cleared.")
+        page.reload()
+        widget.locator("#launch").click()
+        expect(share).not_to_be_checked()
         browser.close()
 
 
@@ -118,5 +126,5 @@ def test_stale_tab_cannot_replace_saved_conversation():
         assert page.evaluate(
             "async () => (await saveChat(firstChat,firstChat.id)).conflict"
         )
-        assert page.evaluate("async () => (await readChat()).session") is None
+        assert page.evaluate("async () => (await readChat()).session") == {"share": False}
         browser.close()

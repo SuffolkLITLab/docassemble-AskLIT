@@ -17,7 +17,7 @@ content: |-
 ---
 template: asklit_ui_notice
 content: |-
-  Shared with AskLIT and its AI provider when you send.
+  AskLIT and its AI provider see these details when you send. Question labels may reveal choices you haven’t submitted.
 ---
 template: asklit_ui_privacy
 content: |-
@@ -161,7 +161,7 @@ content: |-
 ---
 template: asklit_ui_confirm_clear
 content: |-
-  Delete the AskLIT conversation and reset sharing?
+  Delete the AskLIT conversation? Sharing will stay off if you turned it off.
 ---
 template: asklit_ui_cleared
 content: |-
@@ -169,7 +169,7 @@ content: |-
 ---
 template: asklit_ui_reset_failed
 content: |-
-  Chat cleared on AskLIT, but your saved sharing choice couldn’t be reset. Try Clear chat again before leaving.
+  Chat cleared on AskLIT, but your saved chat connection couldn’t be removed. Try Clear chat again before leaving.
 ---
 template: asklit_ui_clear_failed
 content: |-

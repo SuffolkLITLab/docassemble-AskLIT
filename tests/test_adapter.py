@@ -108,8 +108,8 @@ def test_conditional_labels_default_on_and_follow_visibility():
         page = browser.new_page()
         page.set_content("""
           <form id="daform">
-            <div class="dashowif"><label id="da-label-1">Agreements</label>
-              <input value="private input"></div>
+            <div class="accordion-collapse"><div class="dashowif"><label id="da-label-1">Agreements</label>
+              <input value="private input"></div></div>
             <div class="dajsshowif" style="display:none"><label id="da-label-2">Partner</label></div>
             <label id="da-label-3">private upload</label>
           </form>""")
@@ -134,6 +134,12 @@ def test_conditional_labels_default_on_and_follow_visibility():
         page.evaluate("config.visibleConditionalLabels=false;loadPage()")
         expect(preview).to_have_text("Status")
         page.evaluate("config.visibleConditionalLabels=true;loadPage()")
+        expect(preview).to_contain_text("Agreements")
+        page.evaluate(
+            "document.querySelector('.accordion-collapse').style.display='none'"
+        )
+        expect(preview).not_to_contain_text("Agreements")
+        page.evaluate("document.querySelector('.accordion-collapse').style.display=''")
         expect(preview).to_contain_text("Agreements")
         expect(preview).not_to_contain_text("Partner")
         expect(preview).not_to_contain_text("private")
@@ -166,6 +172,9 @@ def test_collapsed_help_is_bounded_and_respects_privacy():
               </div></div>
             </div>
             <details><summary>Terms</summary>Definitions</details>
+            <div style="display:none"><details>private ancestor</details></div>
+            <style>.hidden-section {display:none}</style>
+            <div class="hidden-section"><details>private css</details></div>
             <details>private editable section<input value="private"></details>
             <div class="dashowif"><details>private conditional</details></div>
             <div id="daquestionhelp" class="collapse">Native help</div>
@@ -184,7 +193,14 @@ def test_collapsed_help_is_bounded_and_respects_privacy():
         preview = page.locator(".asklit-widget pre")
         expect(preview).to_contain_text("Native help")
         text = preview.text_content()
-        for phrase in ["Terms", "Definitions", "About trusts", "Trust example", "Fees", "School costs"]:
+        for phrase in [
+            "Terms",
+            "Definitions",
+            "About trusts",
+            "Trust example",
+            "Fees",
+            "School costs",
+        ]:
             assert text.count(phrase) == 1
         assert "private" not in text
         assert not page.locator("details[open]").count()
@@ -197,6 +213,47 @@ def test_collapsed_help_is_bounded_and_respects_privacy():
         }""")
         expect(preview).to_contain_text("School costs")
         assert len(preview.text_content()) <= 3000 + len("Question\n")
-        page.evaluate("config.safeQuestion='Safe';loadPage()")
+        page.evaluate("""() => {
+          config.answers = Object.fromEntries(Array.from({length:30}, (_,i)=>[i,'z'.repeat(500)]));
+          daQuestionData.fields = Array(20).fill({label:'y'.repeat(240)});
+          loadPage();
+        }""")
+        expect(preview).to_contain_text("zzzz")
+        assert len(preview.text_content()) <= 11500
+        assert page.evaluate("Object.keys(config.answers).length") == 30
+        page.evaluate("config.safeQuestion='Safe';config.answers={};loadPage()")
         expect(preview).to_have_text("Safe")
+        browser.close()
+
+
+def test_launcher_survives_delayed_failed_and_out_of_order_translations():
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
+        page = browser.new_page()
+        page.set_content("<html lang='es'><body></body></html>")
+        page.evaluate("""() => {
+          window.$ = () => ({on(name, callback){ window.loadPage = callback; }});
+          window.calls = [];
+          window.da_action_call = (name,args,cb) => {
+            const call = {name, cb}; calls.push(call);
+            return {fail(f){call.fail=f;}};
+          };
+        }""")
+        for script in ("asklit-widget.js", "adapter.js"):
+            page.add_script_tag(path=STATIC / script)
+        page.evaluate("loadPage()")
+        launch = page.locator("#launch")
+        expect(launch).to_be_enabled()
+        page.evaluate(
+            "loadPage();calls[1].cb({launch:'Ayuda'});calls[0].cb({launch:'Old'})"
+        )
+        expect(launch).to_have_text("Ayuda")
+        page.evaluate("loadPage();calls[2].fail()")
+        expect(launch).to_be_enabled()
+        page.evaluate("loadPage()")
+        launch.click()
+        assert page.evaluate("calls.at(-1).name") == "asklit_screen"
+        page.evaluate("calls[3].cb({launch:'Late'});calls[4].fail()")
+        expect(launch).to_be_enabled()
+        expect(launch).to_contain_text("Retry")
         browser.close()

@@ -61,7 +61,10 @@ Starting in 0.1.6, sharing is checked by default for new Docassemble chats.
 Users see a reminder and can uncheck the box before sending a message.
 Only the current screen and any answers you explicitly select are included
 with their message. Opening chat or navigating alone sends no interview
-details to AskLIT. Existing saved sharing choices survive an upgrade.
+details to AskLIT. Older versions used one storage key for the default and explicit opt-in.
+The first matching mode to open an older chat moves it to a separate key
+without extending its expiry. Explicit opt-in requires fresh permission when
+migrating a chat from that ambiguous key.
 
 To start unchecked, add `consent: opt-in` alongside `bot_id` in `asklit_config`.
 
@@ -116,8 +119,8 @@ Preserve `{days}` in the multi-day retention message. The one-day message
 has its own template. Omit `footer` from the settings to use the translated
 `asklit_chat_footer` template. A custom `footer` replaces that template.
 
-The widget uses the current page language. Before opening, a non-English
-page requests only the three launcher phrases from Docassemble. Opening
+The launch button is available immediately in English. On non-English pages,
+Docassemble supplies fresh launcher phrases without blocking the button. Opening
 the panel or switching languages loads all labels through the screen action.
 The chat, draft and sharing choice survive a language switch. Existing
 messages, author-supplied content and linked policy pages retain their
@@ -166,9 +169,12 @@ own languages.
 - Docassemble Redis stores the conversation ID, secret bearer token and
   sharing choice for the configured period after saving (default seven days), scoped to the interview file,
   session, signed-in user and bot settings. AskLIT can expire the chat earlier.
-  A sharing preference can be saved before the first message. An expired
-  conversation preserves that preference while its Redis entry is available.
-  Clear chat resets the choice to the configured default. Leaving or restarting
+  A participant can turn off sharing before the first message. In a default-on
+  interview, a separate Redis flag preserves that choice after Clear chat or
+  connection expiry. The flag contains only `1` under a hashed scope, has no
+  automatic expiry and is removed when the participant re-enables sharing.
+  It holds no answers, conversation ID or token. With explicit opt-in, clearing
+  always turns sharing off. Leaving or restarting
   the interview does not delete an existing AskLIT conversation.
   Resuming the same interview as the same user restores text history on open.
   Anonymous participants sharing the same session can share chat access.

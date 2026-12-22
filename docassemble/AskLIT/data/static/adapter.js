@@ -13,6 +13,25 @@
     return node.style.display === "none" || node.style.visibility === "hidden";
   }
 
+  // Allow a help panel's own collapsed state, but do not extract help from
+  // a hidden section of the interview. Walk past the panel to its container.
+  function hiddenHelp(node, panel, root) {
+    if (node.closest(excluded)) return true;
+    for (
+      let parent = node;
+      parent && parent !== root;
+      parent = parent.parentElement
+    ) {
+      if (explicitlyHidden(parent)) return true;
+      if (!panel.contains(parent)) {
+        const style = getComputedStyle(parent);
+        if (style.display === "none" || style.visibility === "hidden")
+          return true;
+      }
+    }
+    return false;
+  }
+
   function plain(html, limit) {
     const template = document.createElement("template");
     template.innerHTML = String(html ?? "");
@@ -44,8 +63,7 @@
     let size = base.length;
     for (const panel of root.querySelectorAll(helpPanels)) {
       if (
-        panel.closest(excluded) ||
-        explicitlyHidden(panel) ||
+        hiddenHelp(panel, panel, root) ||
         panel.querySelector(
           "form,input,select,textarea,output,[contenteditable],.da-field-container,.da-form-group",
         )
@@ -64,11 +82,11 @@
         body = panel.querySelector(":scope > .collapse, :scope > .collapsing");
         title = panel.querySelector(":scope > .al_toggle .subject");
       }
-      if (!body || body.closest(excluded) || explicitlyHidden(body)) continue;
+      if (!body || hiddenHelp(body, panel, root)) continue;
       const text = plain(body.innerHTML, 3000);
       if (!text || base.includes(text)) continue;
       const heading =
-        title && !title.closest(excluded) && !explicitlyHidden(title)
+        title && !hiddenHelp(title, panel, root)
           ? plain(title.innerHTML, 256)
           : "";
       const section = heading ? heading + " — " + text : text;
@@ -97,18 +115,25 @@
       return;
     const form = document.getElementById("daform");
     if (!form) return;
+    const labels = (data.fields || [])
+      .filter((field) => "show_if_var" in field || "show_if_js" in field)
+      .map(conditionalLabel)
+      .filter(Boolean);
+    if (!labels.length) return;
     // Docassemble toggles show-if wrappers without a daPageLoad event.
     observer = new MutationObserver((changes) => {
       if (current !== generation || !chat) return;
       if (
-        changes.some(({ target }) => target.matches(".dashowif, .dajsshowif"))
+        changes.some(({ target }) =>
+          labels.some((label) => target.contains(label)),
+        )
       )
         chat.setContext(snapshot(data, config, subquestion));
     });
-    observer.observe(form, {
+    observer.observe(form.closest("#daquestion") || form, {
       attributes: true,
       subtree: true,
-      attributeFilter: ["style", "class", "hidden", "aria-hidden"],
+      attributeFilter: ["style", "class", "open", "hidden", "aria-hidden"],
     });
   }
 
@@ -125,7 +150,7 @@
       question: plain(safe ? config.safeQuestion : data.questionText, 1500),
       subquestion,
       guidance: plain(config.guidance, 1500),
-      answers: config.answers,
+      answers: { ...config.answers },
       fields: [],
     };
     if (!safe) {
@@ -183,19 +208,20 @@
 
   let launcher, activeLanguage, activeStrings;
   const pageLanguage = () => document.documentElement.lang || "en";
-  async function waitForOpen(current) {
+  function waitForOpen(current) {
     launcher?.destroy();
     const language = pageLanguage();
-    // The standalone widget already carries the English source text.
-    const strings =
-      language === "en"
-        ? {}
-        : await action("asklit_labels", { language }).catch(() => ({}));
-    if (current !== generation) return;
     launcher = AskLIT.launcher(async () => {
       const instance = await refresh();
       if (instance) instance.open();
-    }, strings);
+    });
+    if (language !== "en") {
+      action("asklit_labels", { language })
+        .then((strings) => {
+          if (current === generation) launcher.setLanguage(strings);
+        })
+        .catch(() => {}); // The English launcher remains usable.
+    }
   }
 
   async function refresh(current = ++generation) {

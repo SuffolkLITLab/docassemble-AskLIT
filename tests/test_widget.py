@@ -310,3 +310,27 @@ def test_docassemble_templates_match_widget_english(page):
     )
     assert {key: templates[name] for key, name in bindings.items()} == english
     assert set(templates) == set(bindings.values()) | {"asklit_chat_footer"}
+
+
+@pytest.mark.parametrize("active", [True, False])
+def test_clear_preserves_opt_out(page, active):
+    page.evaluate(
+        "start({session:"
+        + ("{id:'chat',token:'token',share:true}" if active else "null")
+        + "})"
+    )
+    share = page.locator("input")
+    expect(share).to_be_enabled()
+    expect(page.locator("#notice")).to_contain_text("choices you haven’t submitted")
+    share.uncheck()
+    page.once("dialog", lambda d: d.accept())
+    page.locator("#clear").click()
+    if active:
+        page.evaluate("finish(200,{deleted:true})")
+    expect(page.locator("#status")).to_have_text("Conversation cleared.")
+    expect(share).not_to_be_checked()
+    assert page.evaluate("saved.at(-1)") == {"share": False}
+    page.locator("textarea").fill("Hello")
+    page.locator("form button").click()
+    page.wait_for_function("requests.at(-1)[0].endsWith('/messages')")
+    assert "context" not in page.evaluate("requests.at(-1)[1]")
