@@ -102,7 +102,7 @@ def test_preview_filters_and_navigation_race():
         browser.close()
 
 
-def test_conditional_labels_require_opt_in_and_follow_visibility():
+def test_conditional_labels_default_on_and_follow_visibility():
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
         page = browser.new_page()
@@ -130,6 +130,8 @@ def test_conditional_labels_require_opt_in_and_follow_visibility():
         page.evaluate("loadPage()")
         page.locator("#launch").click()
         preview = page.locator(".asklit-widget pre")
+        expect(preview).to_contain_text("Agreements")
+        page.evaluate("config.visibleConditionalLabels=false;loadPage()")
         expect(preview).to_have_text("Status")
         page.evaluate("config.visibleConditionalLabels=true;loadPage()")
         expect(preview).to_contain_text("Agreements")

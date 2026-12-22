@@ -61,7 +61,7 @@ def asklit_screen_data(config, screen, current_scope, footer, strings):
         "interview": config.get("interview", ""),
         "jurisdiction": config.get("jurisdiction", ""),
         "visibleConditionalLabels": options.get(
-            "visible_conditional_labels", config.get("visible_conditional_labels")
+            "visible_conditional_labels", config.get("visible_conditional_labels", True)
         ) is True,
         "safeQuestion": options.get("safe_question"),
         "guidance": options.get("guidance", ""),

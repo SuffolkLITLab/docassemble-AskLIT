@@ -28,7 +28,11 @@
 
   let observer;
   function watchLabels(data, config, current) {
-    if (!config.visibleConditionalLabels || config.safeQuestion != null) return;
+    if (
+      config.visibleConditionalLabels === false ||
+      config.safeQuestion != null
+    )
+      return;
     const form = document.getElementById("daform");
     if (!form) return;
     // Docassemble toggles show-if wrappers without a daPageLoad event.
@@ -72,7 +76,8 @@
         )
           continue;
         if ("show_if_var" in field || "show_if_js" in field) {
-          if (!config.visibleConditionalLabels || !field.label) continue;
+          if (config.visibleConditionalLabels === false || !field.label)
+            continue;
           const label = conditionalLabel(field);
           if (
             !label ||
