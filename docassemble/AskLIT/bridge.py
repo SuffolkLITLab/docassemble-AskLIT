@@ -60,6 +60,7 @@ def asklit_screen_data(config, screen, current_scope, footer, strings):
         "session": json.loads(saved) if saved else None,
         "interview": config.get("interview", ""),
         "jurisdiction": config.get("jurisdiction", ""),
+        "includeHelp": options.get("include_help", config.get("include_help", True)) is True,
         "visibleConditionalLabels": options.get(
             "visible_conditional_labels", config.get("visible_conditional_labels", True)
         ) is True,

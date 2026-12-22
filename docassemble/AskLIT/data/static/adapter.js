@@ -4,19 +4,81 @@
     scope,
     generation = 0;
 
+  const helpPanels =
+    ".al_collapse_template, .accordion-item, details, #daquestionhelp";
+  const excluded =
+    "[hidden], .d-none, [aria-hidden=true], .dashowif, .dajsshowif, .visually-hidden, .sr-only, [inert]";
+
+  function explicitlyHidden(node) {
+    return node.style.display === "none" || node.style.visibility === "hidden";
+  }
+
   function plain(html, limit) {
     const template = document.createElement("template");
     template.innerHTML = String(html ?? "");
     template.content
       .querySelectorAll(
-        "script,style,form,textarea,select,input,button,[hidden],.d-none,[aria-hidden=true]",
+        `script,style,form,textarea,select,input,button,output,iframe,template,[contenteditable],${excluded},${helpPanels}`,
       )
       .forEach((node) => node.remove());
+    template.content.querySelectorAll("[style]").forEach((node) => {
+      if (explicitlyHidden(node)) node.remove();
+    });
     template.content
-      .querySelectorAll("p,div,li,br,tr,td,th,h1,h2,h3,h4,h5,h6")
+      .querySelectorAll("p,div,li,br,tr,td,th,h1,h2,h3,h4,h5,h6,summary")
       .forEach((node) => node.after(" "));
     return Array.from(template.content.textContent.replace(/\s+/g, " ").trim())
       .slice(0, limit)
+      .join("");
+  }
+
+  // Use rendered help in the current question only. A collapsed panel can
+  // contain an entire editable interview section rather than an explanation.
+  function explanation(data, config) {
+    if (config.safeQuestion != null) return "";
+    const base = plain(data.subquestionText, 3000);
+    const root = document.getElementById("daquestion");
+    if (!root || config.includeHelp === false || base.length >= 3000)
+      return base;
+    const parts = new Set([base]);
+    let size = base.length;
+    for (const panel of root.querySelectorAll(helpPanels)) {
+      if (
+        panel.closest(excluded) ||
+        explicitlyHidden(panel) ||
+        panel.querySelector(
+          "form,input,select,textarea,output,[contenteditable],.da-field-container,.da-form-group",
+        )
+      )
+        continue;
+      let body = panel,
+        title;
+      if (panel.matches(".accordion-item")) {
+        body = panel.querySelector(
+          ":scope > .accordion-collapse > .accordion-body",
+        );
+        title = panel.querySelector(
+          ":scope > .accordion-header .accordion-button",
+        );
+      } else if (panel.matches(".al_collapse_template")) {
+        body = panel.querySelector(":scope > .collapse, :scope > .collapsing");
+        title = panel.querySelector(":scope > .al_toggle .subject");
+      }
+      if (!body || body.closest(excluded) || explicitlyHidden(body)) continue;
+      const text = plain(body.innerHTML, 3000);
+      if (!text || base.includes(text)) continue;
+      const heading =
+        title && !title.closest(excluded) && !explicitlyHidden(title)
+          ? plain(title.innerHTML, 256)
+          : "";
+      const section = heading ? heading + " — " + text : text;
+      if (parts.has(section)) continue;
+      parts.add(section);
+      size += section.length + 1;
+      if (size >= 3000) break;
+    }
+    return Array.from([...parts].filter(Boolean).join("\n"))
+      .slice(0, 3000)
       .join("");
   }
 
@@ -27,7 +89,7 @@
   }
 
   let observer;
-  function watchLabels(data, config, current) {
+  function watchLabels(data, config, current, subquestion) {
     if (
       config.visibleConditionalLabels === false ||
       config.safeQuestion != null
@@ -41,7 +103,7 @@
       if (
         changes.some(({ target }) => target.matches(".dashowif, .dajsshowif"))
       )
-        chat.setContext(snapshot(data, config));
+        chat.setContext(snapshot(data, config, subquestion));
     });
     observer.observe(form, {
       attributes: true,
@@ -50,7 +112,7 @@
     });
   }
 
-  function snapshot(data, config) {
+  function snapshot(data, config, subquestion) {
     const safe = config.safeQuestion != null;
     const context = {
       interview: plain(config.interview, 256),
@@ -61,7 +123,7 @@
         50,
       ),
       question: plain(safe ? config.safeQuestion : data.questionText, 1500),
-      subquestion: safe ? "" : plain(data.subquestionText, 3000),
+      subquestion,
       guidance: plain(config.guidance, 1500),
       answers: config.answers,
       fields: [],
@@ -148,8 +210,9 @@
       scope: chat ? scope : null,
     });
     if (current !== generation) return;
-    const context = snapshot(data, config);
-    watchLabels(data, config, current);
+    const subquestion = explanation(data, config);
+    const context = snapshot(data, config, subquestion);
+    watchLabels(data, config, current, subquestion);
     // Keep only the currently rendered labels. A language switch always
     // requests fresh templates, even when returning to a previous language.
     if (config.strings) activeStrings = config.strings;

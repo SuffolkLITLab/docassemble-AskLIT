@@ -83,6 +83,7 @@ The only required setting is `bot_id`. Optional settings inside `data` include
 | `footer` | Plain text shown above the message box. Defaults to “AskLITs use AI and can make mistakes. This is not legal advice.” Set `footer: ""` to hide it. |
 | `consent` | `notice` (default) starts checked with a visible reminder. `opt-in` starts unchecked. |
 | `interview`, `jurisdiction` | Short descriptive strings. |
+| `include_help` | Defaults to `True`. Set to `False` globally or per screen to omit collapsible help. |
 | `visible_conditional_labels` | Defaults to `True`. Set to `False` for the whole interview or a specific screen to omit conditional labels. |
 | `answers` | Map friendly labels to previously defined variables. Empty by default. |
 | `screens` | Map question IDs to overrides. A screen’s `answers` replaces the global mapping. Use `answers: {}` to suppress earlier answers on that screen. |
@@ -130,6 +131,12 @@ own languages.
   one read-only Docassemble action resolves the configured variables. It never
   requests the entire session dictionary. Selected answers are available to
   the interview page even when external sharing is off.
+- The preview includes explanatory text from Assembly Line `collapse_template`,
+  Bootstrap accordion items, HTML `details` and the Docassemble question help
+  button, even when closed. Panels with form fields are skipped. Help and
+  subquestion text share a 3,000-character limit. Rendered help can contain
+  names or other answers. Set `include_help: False` to exclude those panels,
+  or use `safe_question` to replace all question text and omit fields and help.
 - Only sending a chat message with sharing enabled attaches the current
   snapshot to an AskLIT request. It includes the question ID, language,
   plain question and explanatory text, field labels, types and choice labels.

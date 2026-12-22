@@ -32,7 +32,11 @@ fields:
 ---
 id: trustee
 question: Who would you like to name as trustee?
-subquestion: You can ask the assistant what this role involves.
+subquestion: |
+  <details>
+  <summary>What does a trustee do?</summary>
+  <p>A trustee manages property in a trust and follows the instructions in the trust document. For example, a trustee might use trust money to pay a child's school fees if the trust allows it.</p>
+  </details>
 fields:
   - Name: trustee_name
 ---

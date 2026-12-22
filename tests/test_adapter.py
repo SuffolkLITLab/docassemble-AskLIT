@@ -146,3 +146,57 @@ def test_conditional_labels_default_on_and_follow_visibility():
         page.evaluate("config.safeQuestion='Safe';loadPage()")
         expect(preview).to_have_text("Safe")
         browser.close()
+
+
+def test_collapsed_help_is_bounded_and_respects_privacy():
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
+        page = browser.new_page()
+        page.set_content("""
+          <details>private outside question</details>
+          <div id="daquestion">
+            <div class="al_collapse_template">
+              <a class="al_toggle"><span class="subject">About trusts</span></a>
+              <div class="collapse"><p>Trust example</p><span hidden>private</span></div>
+            </div>
+            <div class="accordion-item">
+              <h2 class="accordion-header"><button class="accordion-button">Fees</button></h2>
+              <div class="accordion-collapse collapse"><div class="accordion-body">
+                <p>School costs</p><p style="display:none">private</p>
+              </div></div>
+            </div>
+            <details><summary>Terms</summary>Definitions</details>
+            <details>private editable section<input value="private"></details>
+            <div class="dashowif"><details>private conditional</details></div>
+            <div id="daquestionhelp" class="collapse">Native help</div>
+          </div>""")
+        page.evaluate("""() => {
+          window.$ = () => ({on(name, callback){window.loadPage=callback;}});
+          window.config = {baseUrl:"https://example.invalid",botId:"test",scope:"abc",answers:{}};
+          window.da_action_call = (name,args,cb) => {cb(config);return {fail(){}}};
+          window.daQuestionData = {questionText:"Question",
+            subquestionText:"Introduction" + document.querySelector("#daquestion").innerHTML};
+        }""")
+        for script in ("asklit-widget.js", "adapter.js"):
+            page.add_script_tag(path=STATIC / script)
+        page.evaluate("loadPage()")
+        page.locator("#launch").click()
+        preview = page.locator(".asklit-widget pre")
+        expect(preview).to_contain_text("Native help")
+        text = preview.text_content()
+        for phrase in ["Terms", "Definitions", "About trusts", "Trust example", "Fees", "School costs"]:
+            assert text.count(phrase) == 1
+        assert "private" not in text
+        assert not page.locator("details[open]").count()
+        page.evaluate("config.includeHelp=false;loadPage()")
+        expect(preview).to_have_text("Question Introduction")
+        page.evaluate("""() => {
+          config.includeHelp=true;
+          document.querySelector('#daquestionhelp').textContent='x'.repeat(6000);
+          loadPage();
+        }""")
+        expect(preview).to_contain_text("School costs")
+        assert len(preview.text_content()) <= 3000 + len("Question\n")
+        page.evaluate("config.safeQuestion='Safe';loadPage()")
+        expect(preview).to_have_text("Safe")
+        browser.close()
