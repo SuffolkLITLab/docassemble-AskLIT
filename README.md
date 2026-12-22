@@ -83,6 +83,7 @@ The only required setting is `bot_id`. Optional settings inside `data` include
 | `footer` | Plain text shown above the message box. Defaults to “AskLITs use AI and can make mistakes. This is not legal advice.” Set `footer: ""` to hide it. |
 | `consent` | `notice` (default) starts checked with a visible reminder. `opt-in` starts unchecked. |
 | `interview`, `jurisdiction` | Short descriptive strings. |
+| `visible_conditional_labels` | Set to `True` to share labels of visible conditional fields. Defaults to `False`. Can be overridden per screen. |
 | `answers` | Map friendly labels to previously defined variables. Empty by default. |
 | `screens` | Map question IDs to overrides. A screen’s `answers` replaces the global mapping. Use `answers: {}` to suppress earlier answers on that screen. |
 | `screens.<id>.guidance` | A short hint, treated as untrusted context. Put binding instructions in the bot prompt. |
@@ -133,8 +134,11 @@ own languages.
   snapshot to an AskLIT request. It includes the question ID, language,
   plain question and explanatory text, field labels, types and choice labels.
   The adapter excludes field defaults, live input values, uploads, inactive
-  fields, conditional fields (including those shown after typing) and raw
-  session IDs. Rendered text and choices can still contain personal details.
+  fields and raw session IDs. Conditional fields are omitted by default.
+  With `visible_conditional_labels: True`, the preview follows visible show-if
+  labels without sending their choices or values. A label can reveal which
+  answer triggered it, even before submission. Use this option only where
+  that inference is acceptable. Rendered text and choices can still contain personal details.
   Use safe wording for sensitive screens, for example
 
   ```yaml

@@ -20,6 +20,32 @@
       .join("");
   }
 
+  // Match structured labels by field number. Never read the user's input.
+  function conditionalLabel(field) {
+    if (!Number.isInteger(field.number)) return null;
+    return document.querySelector(`#daform #da-label-${field.number}`);
+  }
+
+  let observer;
+  function watchLabels(data, config, current) {
+    if (!config.visibleConditionalLabels || config.safeQuestion != null) return;
+    const form = document.getElementById("daform");
+    if (!form) return;
+    // Docassemble toggles show-if wrappers without a daPageLoad event.
+    observer = new MutationObserver((changes) => {
+      if (current !== generation || !chat) return;
+      if (
+        changes.some(({ target }) => target.matches(".dashowif, .dajsshowif"))
+      )
+        chat.setContext(snapshot(data, config));
+    });
+    observer.observe(form, {
+      attributes: true,
+      subtree: true,
+      attributeFilter: ["style", "class", "hidden", "aria-hidden"],
+    });
+  }
+
   function snapshot(data, config) {
     const safe = config.safeQuestion != null;
     const context = {
@@ -40,14 +66,28 @@
       for (const field of data.fields || []) {
         if (context.fields.length === 20) break;
         if (
-          // Visibility can depend on unsent form values. Omit conditional fields entirely.
           field.active === false ||
-          "show_if_var" in field ||
-          "show_if_js" in field ||
           (!field.label && !field.choices?.length) ||
           /password|file|camera|signature|hidden/i.test(field.datatype)
         )
           continue;
+        if ("show_if_var" in field || "show_if_js" in field) {
+          if (!config.visibleConditionalLabels || !field.label) continue;
+          const label = conditionalLabel(field);
+          if (
+            !label ||
+            label.closest('[hidden], [aria-hidden="true"]') ||
+            !label.getClientRects().length ||
+            getComputedStyle(label).visibility !== "visible"
+          )
+            continue;
+          context.fields.push({
+            label: plain(field.label, 240),
+            type: "",
+            choices: [],
+          });
+          continue;
+        }
         context.fields.push({
           label: plain(field.label, 240),
           type: plain(field.datatype, 64),
@@ -93,6 +133,7 @@
 
   async function refresh(current = ++generation) {
     const data = window.daQuestionData || {};
+    observer?.disconnect();
     chat?.pause();
     const language = pageLanguage();
     const config = await action("asklit_screen", {
@@ -103,6 +144,7 @@
     });
     if (current !== generation) return;
     const context = snapshot(data, config);
+    watchLabels(data, config, current);
     // Keep only the currently rendered labels. A language switch always
     // requests fresh templates, even when returning to a previous language.
     if (config.strings) activeStrings = config.strings;

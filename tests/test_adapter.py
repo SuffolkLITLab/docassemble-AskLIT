@@ -100,3 +100,47 @@ def test_preview_filters_and_navigation_race():
         expect(page.locator("#launch")).to_be_visible()
         expect(draft).to_have_value("")
         browser.close()
+
+
+def test_conditional_labels_require_opt_in_and_follow_visibility():
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
+        page = browser.new_page()
+        page.set_content("""
+          <form id="daform">
+            <div class="dashowif"><label id="da-label-1">Agreements</label>
+              <input value="private input"></div>
+            <div class="dajsshowif" style="display:none"><label id="da-label-2">Partner</label></div>
+            <label id="da-label-3">private upload</label>
+          </form>""")
+        page.evaluate("""() => {
+          window.$ = () => ({on(name, callback){ window.loadPage = callback; }});
+          window.config = {baseUrl:"https://example.invalid",botId:"test",scope:"abc",answers:{}};
+          window.da_action_call = (name,args,cb) => {cb(config);return {fail(){}}};
+          window.daQuestionData = {questionText:"Status",fields:[
+            {number:1,label:"Agreements",show_if_var:"private",show_if_val:"private",
+             choices:[{label:"private choice"}]},
+            {number:2,label:"Partner",show_if_js:{}},
+            {number:3,label:"private upload",show_if_js:{},datatype:"file"},
+            {number:4,label:"private missing",show_if_js:{}}
+          ]};
+        }""")
+        for script in ("asklit-widget.js", "adapter.js"):
+            page.add_script_tag(path=STATIC / script)
+        page.evaluate("loadPage()")
+        page.locator("#launch").click()
+        preview = page.locator(".asklit-widget pre")
+        expect(preview).to_have_text("Status")
+        page.evaluate("config.visibleConditionalLabels=true;loadPage()")
+        expect(preview).to_contain_text("Agreements")
+        expect(preview).not_to_contain_text("Partner")
+        expect(preview).not_to_contain_text("private")
+        page.evaluate("""() => {
+          document.querySelector('.dashowif').style.display='none';
+          document.querySelector('.dajsshowif').style.display='';
+        }""")
+        expect(preview).to_contain_text("Partner")
+        expect(preview).not_to_contain_text("Agreements")
+        page.evaluate("config.safeQuestion='Safe';loadPage()")
+        expect(preview).to_have_text("Safe")
+        browser.close()
