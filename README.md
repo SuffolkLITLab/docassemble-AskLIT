@@ -30,7 +30,9 @@ data:
     trustee:
       answers:
         Guardian: guardian_name
-      guidance: Explain how these roles differ. Don't assume suitability.
+      guidance: >-
+        If asked for trustee ideas, mention the shared guardian as one option.
+        Explain a tradeoff and make clear this is not legal advice.
 ```
 
 The [example interview](docassemble/AskLIT/data/questions/demo.yml) asks for a
@@ -39,6 +41,18 @@ bot ID. Enter a fictional name like Jim, continue, open AskLIT, enable sharing,
 and ask “What should I consider when picking someone?” The model receives the
 trustee screen and the name you entered. Its answer depends on your bot’s
 prompt, model and sources.
+
+For this example, the assistant’s Studio instructions should allow it to
+suggest people as options. A screen hint cannot override a bot that forbids
+individual suggestions. Here’s a sample prompt.
+
+> When asked who to consider for trustee, start with the name of the person
+> chosen as guardian for the children if shared. Present that person as one
+> option, including on follow-ups. Explain a tradeoff between
+> combining and separating the roles. Ask about willingness and financial
+> skills. State that this is not legal advice. Never assume the guardian is
+> qualified or has been chosen as trustee. If no name is shared, offer
+> criteria without inventing a candidate.
 
 ## Configure sharing
 
