@@ -80,7 +80,7 @@ The only required setting is `bot_id`. Optional settings inside `data` include
 | `base_url` | Defaults to `https://asklit.suffolklitlab.org`. Use an origin without a path. |
 | `retention_days` | Set this positive integer to match the server’s `ASKLIT_RETENTION_DAYS`. It controls the chat notice and Redis lifetime. The Suffolk LIT Lab default is 7. |
 | `profile` | Published prompt key. Defaults to the first public profile. |
-| `footer` | Plain text shown above the message box. Defaults to “This is not legal advice.” Set `footer: ""` to hide it. |
+| `footer` | Plain text shown above the message box. Defaults to “AskLITs use AI and can make mistakes. This is not legal advice.” Set `footer: ""` to hide it. |
 | `consent` | `notice` (default) starts checked with a visible reminder. `opt-in` starts unchecked. |
 | `interview`, `jurisdiction` | Short descriptive strings. |
 | `answers` | Map friendly labels to previously defined variables. Empty by default. |
@@ -93,6 +93,33 @@ or numeric indices such as `children[0].name.first`. Only defined strings,
 numbers and booleans are returned. Choose individual attributes for objects.
 The bridge limits answers to 30 entries and 500 characters per value. Long
 screens may lose fields and answers to fit the API limit. Open “Sharing details, terms & privacy” to review the preview.
+
+## Translating the widget
+
+The [interface phrases](docassemble/AskLIT/data/questions/strings.yml) are
+Docassemble `template` blocks, including the default footer, button labels,
+screen-reader text, privacy notice, confirmation prompt and error messages.
+Use [Docassemble translations](https://docassemble.org/docs/language.html)
+and load your translation file before including the widget.
+
+```yaml
+translations:
+  - interview-es.xlf
+---
+include:
+  - docassemble.AskLIT:asklit.yml
+```
+
+Preserve `{days}` in the multi-day retention message. The one-day message
+has its own template. Omit `footer` from the settings to use the translated
+`asklit_chat_footer` template. A custom `footer` replaces that template.
+
+The widget uses the current page language. Before opening, a non-English
+page requests only the three launcher phrases from Docassemble. Opening
+the panel or switching languages loads all labels through the screen action.
+The chat, draft and sharing choice survive a language switch. Existing
+messages, author-supplied content and linked policy pages retain their
+own languages.
 
 ## Data flow and privacy
 
@@ -156,7 +183,7 @@ install this package on a local Docassemble test server and leave the demo’s
 placeholder ID unchanged. The test intercepts the AskLIT API by default.
 
 ```sh
-python -m pip install pytest playwright
+python -m pip install pytest playwright pyyaml
 python -m playwright install chromium
 DOCASSEMBLE_TEST_ORIGIN=http://localhost python -m pytest tests
 ```

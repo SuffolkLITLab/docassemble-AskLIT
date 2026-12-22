@@ -7,9 +7,77 @@ features:
 modules:
   - docassemble.AskLIT.bridge
 ---
+include:
+  - docassemble.AskLIT:strings.yml
+---
+event: asklit_labels
+code: |
+  set_language(action_argument('language') or get_language())
+  json_response({
+      "launch": str(asklit_ui_launch),
+      "opening": str(asklit_ui_opening),
+      "openFailed": str(asklit_ui_open_failed),
+  })
+---
 event: asklit_screen
 code: |
-  json_response(asklit_screen_data(asklit_config, action_argument('screen'), action_argument('scope')))
+  set_language(action_argument('language') or get_language())
+  json_response(asklit_screen_data(
+      asklit_config, action_argument('screen'), action_argument('scope'),
+      str(asklit_chat_footer).strip(),
+      {
+          "launch": str(asklit_ui_launch),
+          "clear": str(asklit_ui_clear),
+          "minimize": str(asklit_ui_minimize),
+          "notice": str(asklit_ui_notice),
+          "privacy": str(asklit_ui_privacy),
+          "terms": str(asklit_ui_terms),
+          "policy": str(asklit_ui_policy),
+          "retry": str(asklit_ui_retry),
+          "send": str(asklit_ui_send),
+          "share": str(asklit_ui_share),
+          "provider": str(asklit_ui_provider),
+          "replies": str(asklit_ui_replies),
+          "mistakes": str(asklit_ui_mistakes),
+          "stopSharing": str(asklit_ui_stop_sharing),
+          "chat": str(asklit_ui_chat),
+          "minimizeChat": str(asklit_ui_minimize_chat),
+          "policies": str(asklit_ui_policies),
+          "messages": str(asklit_ui_messages),
+          "message": str(asklit_ui_message),
+          "placeholder": str(asklit_ui_placeholder),
+          "noTraining": str(asklit_ui_no_training),
+          "retentionDay": str(asklit_ui_retention_day),
+          "retentionDays": str(asklit_ui_retention_days),
+          "review": str(asklit_ui_review),
+          "otherHost": str(asklit_ui_other_host),
+          "you": str(asklit_ui_you),
+          "assistant": str(asklit_ui_assistant),
+          "notSent": str(asklit_ui_not_sent),
+          "preferenceError": str(asklit_ui_preference_error),
+          "opening": str(asklit_ui_opening),
+          "openFailed": str(asklit_ui_open_failed),
+          "sharing": str(asklit_ui_sharing),
+          "preview": str(asklit_ui_preview),
+          "conflict": str(asklit_ui_conflict),
+          "expired": str(asklit_ui_expired),
+          "expiredPreference": str(asklit_ui_expired_preference),
+          "loading": str(asklit_ui_loading),
+          "unsupported": str(asklit_ui_unsupported),
+          "resumeFailed": str(asklit_ui_resume_failed),
+          "confirmClear": str(asklit_ui_confirm_clear),
+          "cleared": str(asklit_ui_cleared),
+          "resetFailed": str(asklit_ui_reset_failed),
+          "clearFailed": str(asklit_ui_clear_failed),
+          "thinking": str(asklit_ui_thinking),
+          "limit": str(asklit_ui_limit),
+          "waiting": str(asklit_ui_waiting),
+          "rejected": str(asklit_ui_rejected),
+          "failed": str(asklit_ui_failed),
+          "updating": str(asklit_ui_updating),
+          "screenFailed": str(asklit_ui_screen_failed),
+      } if action_argument('need_labels') else None
+  ))
 ---
 event: asklit_save
 code: |

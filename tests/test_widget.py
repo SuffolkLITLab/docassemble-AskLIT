@@ -245,3 +245,68 @@ def test_footer_is_optional_plain_text(page):
     expect(page.locator("footer")).to_have_text("<em>Reminder</em>")
     expect(page.locator("footer em")).to_have_count(0)
     expect(page.locator("textarea")).to_have_accessible_description("<em>Reminder</em>")
+
+
+def test_live_translation_preserves_chat_and_draft(page):
+    page.evaluate("""start({litLabPolicy:true, strings:{
+      send:'Enviar', chat:'Chat de AskLIT', message:'Mensaje',
+      placeholder:'Escriba aquí', share:'Compartir', thinking:'Pensando…',
+      retentionDays:'Hasta {days} días', you:'Usted:', assistant:'Ayuda:',
+      confirmClear:'¿Borrar?', policy:'<b>Privacidad</b>'
+    },footer:'Aviso'})""")
+    box = page.get_by_role("textbox", name="Mensaje")
+    expect(box).to_have_attribute("placeholder", "Escriba aquí")
+    expect(page.get_by_role("dialog")).to_have_accessible_name("Chat de AskLIT")
+    expect(page.get_by_role("checkbox", name="Compartir")).to_be_checked()
+    expect(page.locator("#policy")).to_have_text("<b>Privacidad</b>")
+    expect(page.locator("#policy b")).to_have_count(0)
+    expect(page.locator("#retention")).to_contain_text("Hasta 7 días")
+    box.fill("Hola")
+    page.get_by_role("button", name="Enviar").click()
+    page.wait_for_function("window.finish !== undefined")
+    expect(page.locator("#status")).to_have_text("Pensando…")
+    expect(page.locator(".speaker")).to_have_text("Usted:")
+    box.fill("Draft")
+    page.evaluate("chat.setLanguage({},'Notice')")
+    expect(page.locator("#status")).to_have_text("Thinking…")
+    expect(page.locator(".speaker")).to_have_text("You:")
+    page.evaluate("finish(200,{answer:'Respuesta'})")
+    expect(page.locator("#log")).to_contain_text("Respuesta")
+    expect(page.locator("textarea")).to_have_value("Draft")
+    expect(page.locator("footer")).to_have_text("Notice")
+    page.evaluate(
+        "chat.setLanguage({screenFailed:'Error al cargar',confirmClear:'¿Borrar?'},'Aviso');chat.pause();chat.refreshFailed(()=>{})"
+    )
+    expect(page.locator("#screen-status")).to_have_text("Error al cargar")
+    page.evaluate("chat.setContext({question:'Otra'})")
+    prompts = []
+
+    def dismiss(dialog):
+        prompts.append(dialog.message)
+        dialog.dismiss()
+
+    page.once("dialog", dismiss)
+    page.locator("#clear").click()
+    assert prompts == ["¿Borrar?"]
+
+
+def test_docassemble_templates_match_widget_english(page):
+    import re
+
+    import yaml
+
+    questions = STATIC.parent / "questions"
+    templates = {
+        item["template"]: item["content"]
+        for item in yaml.safe_load_all((questions / "strings.yml").read_text())
+    }
+    js = (STATIC / "asklit-widget.js").read_text()
+    dictionary = js.split("const english = ", 1)[1].split(";", 1)[0]
+    english = page.evaluate(f"({dictionary})")
+    bindings = dict(
+        re.findall(
+            r'"(\w+)": str\((asklit_ui_\w+)\)', (questions / "asklit.yml").read_text()
+        )
+    )
+    assert {key: templates[name] for key, name in bindings.items()} == english
+    assert set(templates) == set(bindings.values()) | {"asklit_chat_footer"}

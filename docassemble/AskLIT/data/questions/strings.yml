@@ -1,0 +1,204 @@
+---
+template: asklit_chat_footer
+content: |-
+  AskLITs use AI and can make mistakes. This is not legal advice.
+---
+template: asklit_ui_launch
+content: |-
+  AskLIT · Need help?
+---
+template: asklit_ui_clear
+content: |-
+  Clear chat
+---
+template: asklit_ui_minimize
+content: |-
+  Minimize
+---
+template: asklit_ui_notice
+content: |-
+  Shared with AskLIT and its AI provider when you send.
+---
+template: asklit_ui_privacy
+content: |-
+  Sharing details, terms & privacy
+---
+template: asklit_ui_terms
+content: |-
+  Terms of service
+---
+template: asklit_ui_policy
+content: |-
+  Privacy policy
+---
+template: asklit_ui_retry
+content: |-
+  Reload screen details
+---
+template: asklit_ui_send
+content: |-
+  Send
+---
+template: asklit_ui_share
+content: |-
+  Include the current question and selected past answers with each message
+---
+template: asklit_ui_provider
+content: |-
+  AskLIT sends your message and any shared details to its AI provider to answer your question.
+---
+template: asklit_ui_replies
+content: |-
+  Replies may repeat shared details.
+---
+template: asklit_ui_mistakes
+content: |-
+  AI can make mistakes.
+---
+template: asklit_ui_stop_sharing
+content: |-
+  You can turn sharing off at any time. Changing screens doesn’t send these details to AskLIT.
+---
+template: asklit_ui_chat
+content: |-
+  AskLIT chat
+---
+template: asklit_ui_minimize_chat
+content: |-
+  Minimize chat
+---
+template: asklit_ui_policies
+content: |-
+  AskLIT policies
+---
+template: asklit_ui_messages
+content: |-
+  Chat messages
+---
+template: asklit_ui_message
+content: |-
+  Message
+---
+template: asklit_ui_placeholder
+content: |-
+  Ask a question…
+---
+template: asklit_ui_no_training
+content: |-
+  AskLIT doesn’t use them to train AI or save shared details separately.
+---
+template: asklit_ui_retention_day
+content: |-
+  Messages and replies are saved for up to 1 day after the chat starts.
+---
+template: asklit_ui_retention_days
+content: |-
+  Messages and replies are saved for up to {days} days after the chat starts.
+---
+template: asklit_ui_review
+content: |-
+  Only authorized LIT Lab staff may review chats for safety, security or support.
+---
+template: asklit_ui_other_host
+content: |-
+  See this service’s privacy policy for how it uses, stores and reviews chats.
+---
+template: asklit_ui_you
+content: |-
+  You:
+---
+template: asklit_ui_assistant
+content: |-
+  AskLIT:
+---
+template: asklit_ui_not_sent
+content: |-
+  (not sent)
+---
+template: asklit_ui_preference_error
+content: |-
+  Could not save your sharing preference. Check it after reopening.
+---
+template: asklit_ui_opening
+content: |-
+  Opening AskLIT…
+---
+template: asklit_ui_open_failed
+content: |-
+  Could not open AskLIT · Retry
+---
+template: asklit_ui_sharing
+content: |-
+  Details sent with your message
+---
+template: asklit_ui_preview
+content: |-
+  Preview optional details
+---
+template: asklit_ui_conflict
+content: |-
+  Chat changed in another tab. Reload the page to continue.
+---
+template: asklit_ui_expired
+content: |-
+  The previous conversation expired. Start a new chat.
+---
+template: asklit_ui_expired_preference
+content: |-
+  Chat expired. Could not save your sharing preference.
+---
+template: asklit_ui_loading
+content: |-
+  Loading conversation…
+---
+template: asklit_ui_unsupported
+content: |-
+  History unavailable. Check that this server supports embedded chat.
+---
+template: asklit_ui_resume_failed
+content: |-
+  Could not resume. Reopen to retry.
+---
+template: asklit_ui_confirm_clear
+content: |-
+  Delete the AskLIT conversation and reset sharing?
+---
+template: asklit_ui_cleared
+content: |-
+  Conversation cleared.
+---
+template: asklit_ui_reset_failed
+content: |-
+  Chat cleared on AskLIT, but your saved sharing choice couldn’t be reset. Try Clear chat again before leaving.
+---
+template: asklit_ui_clear_failed
+content: |-
+  Could not clear the conversation. Try again.
+---
+template: asklit_ui_thinking
+content: |-
+  Thinking…
+---
+template: asklit_ui_limit
+content: |-
+  This chat has reached its question limit. Clear chat to start over.
+---
+template: asklit_ui_waiting
+content: |-
+  Still waiting for an answer. Try again shortly.
+---
+template: asklit_ui_rejected
+content: |-
+  This server rejected the message. Check the shared details or try without sharing.
+---
+template: asklit_ui_failed
+content: |-
+  Could not get an answer. Please try again.
+---
+template: asklit_ui_updating
+content: |-
+  Updating screen details…
+---
+template: asklit_ui_screen_failed
+content: |-
+  Could not load this screen. Reload the details to continue.

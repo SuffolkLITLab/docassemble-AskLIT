@@ -74,25 +74,41 @@
     });
   }
 
-  let launcher;
-  function waitForOpen() {
+  let launcher, activeLanguage, activeStrings;
+  const pageLanguage = () => document.documentElement.lang || "en";
+  async function waitForOpen(current) {
     launcher?.destroy();
+    const language = pageLanguage();
+    // The standalone widget already carries the English source text.
+    const strings =
+      language === "en"
+        ? {}
+        : await action("asklit_labels", { language }).catch(() => ({}));
+    if (current !== generation) return;
     launcher = AskLIT.launcher(async () => {
       const instance = await refresh();
       if (instance) instance.open();
-    });
+    }, strings);
   }
 
   async function refresh(current = ++generation) {
     const data = window.daQuestionData || {};
     chat?.pause();
+    const language = pageLanguage();
     const config = await action("asklit_screen", {
+      language,
+      need_labels: !chat || language !== activeLanguage,
       screen: data.id || "",
       scope: chat ? scope : null,
     });
     if (current !== generation) return;
     const context = snapshot(data, config);
+    // Keep only the currently rendered labels. A language switch always
+    // requests fresh templates, even when returning to a previous language.
+    if (config.strings) activeStrings = config.strings;
+    activeLanguage = language;
     if (chat && config.scope === scope) {
+      if (config.strings) chat.setLanguage(config.strings, config.footer);
       chat.setContext(context);
       return chat;
     }
@@ -101,6 +117,7 @@
     let previousId = config.session?.id ?? null;
     chat = AskLIT.mount({
       ...config,
+      strings: activeStrings,
       context,
       async saveSession(chat) {
         const result = await action("asklit_save", {
@@ -122,7 +139,7 @@
 
   function loadScreen() {
     const current = ++generation;
-    if (!chat) return waitForOpen();
+    if (!chat) return waitForOpen(current);
     refresh(current).catch(() => {
       if (generation !== current) return;
       chat.refreshFailed(loadScreen);

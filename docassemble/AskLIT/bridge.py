@@ -46,14 +46,15 @@ def _answers(mapping):
     return result
 
 
-def asklit_screen_data(config, screen, current_scope=None):
+def asklit_screen_data(config, screen, current_scope, footer, strings):
     scope = _scope(config)
     saved = None if current_scope == scope else DARedis().get("asklit:" + scope)
     options = (config.get("screens") or {}).get(str(screen)) or {}
     return {
         **_settings(config),
         "scope": scope,
-        "footer": config.get("footer", "This is not legal advice."),
+        "footer": config.get("footer", footer),
+        "strings": strings,
         "retentionDays": config.get("retention_days"),
         "litLabPolicy": config.get("lit_lab_policy"),
         "session": json.loads(saved) if saved else None,

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "docassemble.AskLIT"
-version = "0.1.6"
+version = "0.1.7"
 description = "Context-aware AskLIT chat for Docassemble interviews"
 readme = "README.md"
 requires-python = ">=3.10"

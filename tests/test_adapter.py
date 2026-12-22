@@ -17,6 +17,7 @@ def test_preview_filters_and_navigation_race():
             window.calls = [];
             window.$ = () => ({on(name, callback) {window.loadPage = callback;}});
             window.da_action_call = (name, args, callback) => {
+                window.lastArgs = args;
                 calls.push(callback);
                 return {fail(reject) { window.rejectScreen = reject; }};
             };
@@ -79,7 +80,22 @@ def test_preview_filters_and_navigation_race():
         expect(draft).to_have_value("Keep my draft")
         expect(preview).to_contain_text("Reconnected")
         expect(send).to_be_enabled()
+        assert not page.evaluate("lastArgs.need_labels")
+        for language, label in [("es", "Enviar"), ("en", "Send"), ("es", "Mandar")]:
+            page.evaluate(
+                "lang => {document.documentElement.lang=lang; loadPage()}", language
+            )
+            assert page.evaluate("lastArgs.language") == language
+            assert page.evaluate("lastArgs.need_labels")
+            page.evaluate(
+                "label => calls.at(-1)({...config,strings:{send:label},footer:label})",
+                label,
+            )
+            expect(send).to_have_text(label)
+            expect(page.locator("footer")).to_have_text(label)
+            expect(draft).to_have_value("Keep my draft")
         page.evaluate("loadPage();calls.at(-1)({...config,scope:'different'})")
+        expect(send).to_have_text("Mandar")
         expect(page.locator(".asklit-widget")).to_have_count(1)
         expect(page.locator("#launch")).to_be_visible()
         expect(draft).to_have_value("")

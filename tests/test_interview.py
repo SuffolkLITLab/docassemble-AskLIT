@@ -41,7 +41,9 @@ def test_interview(width):
         widget.locator("#launch").click()
         footer = widget.locator("footer")
         expect(footer).to_be_visible()
-        expect(footer).to_have_text("This is not legal advice.")
+        expect(footer).to_have_text(
+            "AskLITs use AI and can make mistakes. This is not legal advice."
+        )
         share = widget.locator("input")
         expect(share).to_be_checked()
         expect(widget.locator("#notice")).to_be_visible()
@@ -101,7 +103,7 @@ def test_stale_tab_cannot_replace_saved_conversation():
         page.evaluate("""() => {
             window.callAction = (name, args) => new Promise((resolve, reject) =>
               da_action_call(name, args, resolve, false, true).fail(reject));
-            window.readChat = () => callAction('asklit_screen', {screen:'guardian', scope:null});
+            window.readChat = () => callAction('asklit_screen', {screen:'guardian', scope:null, language:'en', need_labels:true});
             window.saveChat = (chat, previous_id=null) =>
               callAction('asklit_save', {chat, previous_id, scope:window.scope});
         }""")
@@ -113,6 +115,8 @@ def test_stale_tab_cannot_replace_saved_conversation():
         assert page.evaluate("async () => (await saveChat({share:true})).conflict")
         assert page.evaluate("async () => (await readChat()).session.share") is False
         assert page.evaluate("async () => (await saveChat(null,firstChat.id)).ok")
-        assert page.evaluate("async () => (await saveChat(firstChat,firstChat.id)).conflict")
+        assert page.evaluate(
+            "async () => (await saveChat(firstChat,firstChat.id)).conflict"
+        )
         assert page.evaluate("async () => (await readChat()).session") is None
         browser.close()
